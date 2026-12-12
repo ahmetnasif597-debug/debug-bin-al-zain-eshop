@@ -83,7 +83,7 @@ export function InstallPrompt() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md">
+    <div className="fixed bottom-20 md:bottom-4 left-4 right-4 z-[60] mx-auto max-w-md">
       <div className="rounded-2xl border bg-background p-4 shadow-xl">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
@@ -99,10 +99,11 @@ export function InstallPrompt() {
               أضف المتجر إلى جهازك للوصول إليه بسرعة مثل التطبيق.
             </p>
 
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-col sm:flex-row gap-2">
               <Button
                 type="button"
                 size="sm"
+                className="w-full sm:w-auto"
                 onClick={handleInstall}
               >
                 تثبيت التطبيق
@@ -112,6 +113,7 @@ export function InstallPrompt() {
                 type="button"
                 size="sm"
                 variant="outline"
+                className="w-full sm:w-auto"
                 onClick={handleClose}
               >
                 لاحقًا

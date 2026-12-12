@@ -29,7 +29,7 @@ export default function Home() {
       <MobileHomeHeader />
 
       {/* Admin-managed Banners */}
-      <section className="py-6 md:py-8">
+      <section className="py-4 md:py-8">
         <div className="container mx-auto px-4">
           {loadingBanners ? (
             <Skeleton className="w-full h-40 sm:h-48 md:h-56 rounded-2xl" />
@@ -47,9 +47,9 @@ export default function Home() {
       </section>
 
       {/* Categories */}
-      <section className="py-16 md:py-24">
+      <section className="py-8 md:py-24">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
+          <div className="text-center mb-8 md:mb-12">
             <h2 className="text-3xl md:text-4xl font-black text-primary mb-4">أقسام المحل</h2>
             <div className="w-24 h-1 bg-secondary mx-auto rounded-full"></div>
           </div>
@@ -114,7 +114,7 @@ export default function Home() {
       </div>
 
       {/* Featured Products */}
-      <section className="py-16 md:py-24 bg-card/50">
+      <section className="py-10 md:py-24 bg-card/50">
         <div className="container mx-auto px-4">
           <div className="flex justify-between items-end mb-12">
             <div>
