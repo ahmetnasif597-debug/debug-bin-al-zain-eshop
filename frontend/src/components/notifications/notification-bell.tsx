@@ -40,7 +40,7 @@ function timeAgo(iso: string) {
   return `منذ ${d} يوم`;
 }
 
-export function NotificationBell() {
+export function NotificationBell({ tone = "default" }: { tone?: "default" | "on-dark" }) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
@@ -91,10 +91,14 @@ export function NotificationBell() {
     <div className="relative" ref={panelRef}>
       <button
         onClick={handleOpen}
-        className="relative p-2 rounded-lg hover:bg-primary/10 text-primary transition-colors active:scale-95"
+        className={`relative p-2 rounded-lg transition-colors active:scale-95 ${
+          tone === "on-dark"
+            ? "hover:bg-white/10"
+            : "hover:bg-primary/10 text-primary"
+        }`}
         aria-label="الإشعارات"
       >
-        <Bell className="w-5 h-5" />
+        <Bell className="w-5 h-5" style={tone === "on-dark" ? { color: "#e8d5b0" } : undefined} />
         {unreadCount > 0 && (
           <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-[10px] font-black text-white px-1 leading-none animate-pulse">
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -103,7 +107,11 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[min(320px,90vw)] z-[200] shadow-2xl rounded-2xl border border-border bg-background overflow-hidden">
+        <div
+          className={`absolute top-full mt-2 w-[min(320px,90vw)] z-[200] shadow-2xl rounded-2xl border border-border bg-background overflow-hidden ${
+            tone === "on-dark" ? "left-0" : "right-0"
+          }`}
+        >
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
             <div className="flex items-center gap-2">

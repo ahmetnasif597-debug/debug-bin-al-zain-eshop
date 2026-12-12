@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, ShoppingBag, Package, UserCircle2 } from "lucide-react";
+import { Home, Search, ReceiptText, User } from "lucide-react";
 import { useGetAuthMe } from "@/lib/api-client";
 
 export function BottomNav() {
@@ -7,10 +7,10 @@ export function BottomNav() {
   const { data: customer } = useGetAuthMe();
 
   const tabs = [
-    { label: "الرئيسية", href: "/", icon: Home },
-    { label: "المنتجات", href: "/products", icon: ShoppingBag },
-    { label: "طلباتي", href: customer ? "/orders" : "/login", icon: Package },
-    { label: "حسابي", href: customer ? "/profile" : "/login", icon: UserCircle2 },
+    { label: "الرئيسية", href: "/", match: (path: string) => path === "/", icon: Home },
+    { label: "البحث", href: "/products", match: (path: string) => path.startsWith("/products"), icon: Search },
+    { label: "طلباتي", href: customer ? "/orders" : "/login", match: (path: string) => path === (customer ? "/orders" : "/login"), icon: ReceiptText },
+    { label: "حسابك", href: customer ? "/profile" : "/login", match: (path: string) => path === (customer ? "/profile" : "/login"), icon: User },
   ];
 
   return (
@@ -18,22 +18,25 @@ export function BottomNav() {
       className="md:hidden fixed bottom-0 left-0 right-0 z-50 safe-area-bottom border-t border-primary/20"
       style={{ backgroundColor: "#e8d5b0" }}
     >
-      <div className="flex items-center justify-around h-16">
+      <div className="flex items-stretch h-16">
         {tabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = location === tab.href;
+          const isActive = tab.match(location);
           return (
             <Link
               key={tab.label}
               href={tab.href}
-              className="flex flex-col items-center justify-center gap-1 flex-1 h-full transition-all active:scale-95"
+              className="flex flex-1 flex-col items-center justify-center gap-1 transition-all active:scale-95"
             >
               <Icon
-                className="w-5 h-5 transition-colors"
+                className="w-6 h-6 transition-colors"
+                strokeWidth={isActive ? 2.5 : 2}
                 style={{ color: isActive ? "#3b1f0e" : "#7a5a3a" }}
               />
               <span
-                className="text-[10px] font-bold transition-colors"
+                className={`text-[11px] leading-none transition-colors ${
+                  isActive ? "font-extrabold" : "font-bold"
+                }`}
                 style={{ color: isActive ? "#3b1f0e" : "#7a5a3a" }}
               >
                 {tab.label}
