@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Trash2, Plus, Minus, ShoppingBag, Truck, Store, User, Phone, MapPin, XCircle, LogIn, Navigation, CheckCircle } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { getActiveLocation } from "@/lib/saved-locations";
 
 const STORAGE_KEY = "binalzain_customer_info";
 const DELIVERY_FEE = 50;
@@ -47,8 +48,19 @@ export default function Cart() {
   const [delivery, setDelivery] = useState<"home" | "pickup">(storeStatus === "pickup_only" ? "pickup" : "home");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [locationStatus, setLocationStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [locationCoords, setLocationCoords] = useState<{ lat: number; lng: number } | null>(null);
+  // الموقع المحفوظ (من زر الموقع في الصفحة الرئيسية) يُستخدم تلقائياً
+  const [savedLocation] = useState(() => getActiveLocation());
+  const [locationStatus, setLocationStatus] = useState<"idle" | "loading" | "success" | "error">(
+    savedLocation ? "success" : "idle"
+  );
+  const [locationCoords, setLocationCoords] = useState<{ lat: number; lng: number } | null>(
+    typeof savedLocation?.lat === "number" && typeof savedLocation?.lng === "number"
+      ? { lat: savedLocation.lat, lng: savedLocation.lng }
+      : null
+  );
+  const [savedLocationText] = useState<string>(
+    savedLocation ? `${savedLocation.label} — ${savedLocation.details}` : ""
+  );
   const [locationError, setLocationError] = useState<string>("");
 
   // حساب أجرة التوصيل
@@ -107,7 +119,7 @@ export default function Cart() {
     const phoneNumber = "963962823756";
     const locationText = locationCoords
       ? `https://maps.google.com/?q=${locationCoords.lat},${locationCoords.lng}`
-      : "—";
+      : savedLocationText || "—";
 
     let savedOrderId: number | null = null;
 
@@ -333,7 +345,7 @@ export default function Cart() {
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1 block">موقع التوصيل</label>
                   <button onClick={handleGetLocation} disabled={locationStatus === "loading"} className={`w-full rounded-xl border flex items-center gap-3 px-3 py-3 text-sm font-medium transition-all text-right ${locationStatus === "success" ? "border-green-400 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300" : locationStatus === "error" ? "border-red-300 bg-red-50 dark:bg-red-950/30 text-red-500" : "border-input bg-muted/40 text-muted-foreground hover:bg-muted/70"}`}>
                     {locationStatus === "success" ? <CheckCircle className="w-4 h-4 flex-shrink-0 text-green-500" /> : locationStatus === "loading" ? <Navigation className="w-4 h-4 flex-shrink-0 animate-pulse" /> : <MapPin className="w-4 h-4 flex-shrink-0" />}
-                    <span className="flex-1 text-right">{locationStatus === "loading" ? "جاري تحديد الموقع..." : locationStatus === "success" ? "تم تحديد الموقع ✓" : "📍 أرسل موقعي من الخريطة"}</span>
+                    <span className="flex-1 text-right">{locationStatus === "loading" ? "جاري تحديد الموقع..." : locationStatus === "success" ? savedLocationText || "تم تحديد الموقع ✓" : "📍 حدّد موقع التوصيل"}</span>
                   </button>
                   {locationStatus === "error" && <p className="text-xs text-red-500 mt-1 font-medium">{locationError}</p>}
                   {locationStatus === "success" && locationCoords && (
