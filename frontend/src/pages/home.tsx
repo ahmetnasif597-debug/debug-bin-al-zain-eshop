@@ -28,39 +28,6 @@ export default function Home() {
 
       <MobileHomeHeader />
 
-      {/* Hero Section */}
-      <section className="relative h-[60vh] min-h-[460px] flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-primary/70 mix-blend-multiply z-10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent z-20" />
-          <img
-            src="/images/hero-bg.png"
-            alt="بن الزين"
-            className="w-full h-full object-cover object-center"
-          />
-        </div>
-
-        <div className="container relative z-30 px-4 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-          >
-            <img
-              src="/images/logo-emblem.png"
-              alt="بن الزين"
-              className="w-48 md:w-72 mx-auto mb-10"
-              style={{ filter: "sepia(100%) saturate(300%) brightness(1.15) hue-rotate(-5deg) drop-shadow(0 4px 24px rgba(0,0,0,0.5))" }}
-            />
-            <div className="flex flex-wrap gap-4 justify-center">
-              <Button size="lg" className="text-lg font-bold px-8" asChild>
-                <Link href="/products">تصفح المنتجات</Link>
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
       {/* Admin-managed Banners */}
       <section className="py-6 md:py-8">
         <div className="container mx-auto px-4">
@@ -78,11 +45,6 @@ export default function Home() {
           ) : null}
         </div>
       </section>
-
-      {/* Decorative Divider */}
-      <div className="flex justify-center py-8 text-primary/40 text-2xl">
-        ❋ ❋ ❋
-      </div>
 
       {/* Categories */}
       <section className="py-16 md:py-24">
