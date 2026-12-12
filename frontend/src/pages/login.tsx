@@ -126,7 +126,7 @@ export default function LoginPage() {
             </button>
             <motion.div
               className="absolute bottom-0 h-0.5 bg-primary rounded-full"
-              animate={{ right: tab === "login" ? "50%" : "0%", width: "50%" }}
+              animate={{ right: tab === "login" ? "0%" : "50%", width: "50%" }}
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
             />
           </div>
