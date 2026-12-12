@@ -370,8 +370,8 @@ export default function Cart() {
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1 block">موقع التوصيل</label>
                   <button onClick={() => setLocationPanelOpen((open) => !open)} disabled={locating} className={`w-full rounded-xl border flex items-center gap-3 px-3 py-3 text-sm font-medium transition-all text-right ${locationStatus === "success" ? "border-green-400 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300" : locationStatus === "error" ? "border-red-300 bg-red-50 dark:bg-red-950/30 text-red-500" : "border-input bg-muted/40 text-muted-foreground hover:bg-muted/70"}`}>
                     {locationStatus === "success" ? <CheckCircle className="w-4 h-4 flex-shrink-0 text-green-500" /> : locationStatus === "loading" ? <Navigation className="w-4 h-4 flex-shrink-0 animate-pulse" /> : <MapPin className="w-4 h-4 flex-shrink-0" />}
-                    <ChevronDown className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${locationPanelOpen ? "rotate-180" : ""}`} />
                     <span className="flex-1 text-right">{locationStatus === "loading" ? "جاري تحديد الموقع..." : locationStatus === "success" ? savedLocationText || "تم تحديد الموقع ✓" : "📍 اختر موقع التوصيل"}</span>
+                    <ChevronDown className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${locationPanelOpen ? "rotate-180" : ""}`} />
                   </button>
                   {locationPanelOpen && (
                     <div className="mt-2 rounded-xl border border-border bg-card overflow-hidden">
