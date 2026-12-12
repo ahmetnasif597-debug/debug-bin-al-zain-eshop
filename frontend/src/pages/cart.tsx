@@ -112,7 +112,7 @@ export default function Cart() {
     if (!name.trim()) { showError("الرجاء إدخال الاسم الكامل"); return; }
     if (!phone.trim()) { showError("الرجاء إدخال رقم الهاتف"); return; }
     if (!/^\d{10}$/.test(phone.trim())) { showError("رقم الهاتف يجب أن يتكون من 10 أرقام فقط (بدون حروف أو رموز)"); return; }
-    if (delivery === "home" && locationStatus !== "success") { showError("الرجاء إرسال موقعك من الخريطة"); return; }
+    if (delivery === "home" && locationStatus !== "success") { showError("الرجاء اختيار موقع التوصيل من زر الموقع في الصفحة الرئيسية"); return; }
     setValidationError("");
     setIsSubmitting(true);
 
