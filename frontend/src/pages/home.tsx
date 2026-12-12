@@ -6,6 +6,7 @@ import FeaturedCarousel from "@/components/FeaturedCarousel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft } from "lucide-react";
+import { MobileHomeHeader } from "@/components/home/mobile-home-header";
 
 export default function Home() {
   const { data: featuredProducts, isLoading: loadingFeatured } = useGetFeaturedProducts();
@@ -24,6 +25,8 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
+
+      <MobileHomeHeader />
 
       {/* Hero Section */}
       <section className="relative h-[60vh] min-h-[460px] flex items-center justify-center overflow-hidden">
