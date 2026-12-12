@@ -6,7 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Trash2, Plus, Minus, ShoppingBag, Truck, Store, User, Phone, MapPin, XCircle, LogIn, Navigation, CheckCircle } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getActiveLocation } from "@/lib/saved-locations";
+import {
+  newLocationId,
+  setActiveLocationId,
+  upsertLocation,
+  useSavedLocations,
+  type SavedLocation,
+} from "@/lib/saved-locations";
 
 const STORAGE_KEY = "binalzain_customer_info";
 const DELIVERY_FEE = 50;
@@ -48,20 +54,24 @@ export default function Cart() {
   const [delivery, setDelivery] = useState<"home" | "pickup">(storeStatus === "pickup_only" ? "pickup" : "home");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // الموقع المحفوظ (من زر الموقع في الصفحة الرئيسية) يُستخدم تلقائياً
-  const [savedLocation] = useState(() => getActiveLocation());
-  const [locationStatus, setLocationStatus] = useState<"idle" | "loading" | "success" | "error">(
-    savedLocation ? "success" : "idle"
-  );
-  const [locationCoords, setLocationCoords] = useState<{ lat: number; lng: number } | null>(
-    typeof savedLocation?.lat === "number" && typeof savedLocation?.lng === "number"
-      ? { lat: savedLocation.lat, lng: savedLocation.lng }
-      : null
-  );
-  const [savedLocationText] = useState<string>(
-    savedLocation ? `${savedLocation.label} — ${savedLocation.details}` : ""
-  );
+  // الموقع المحفوظ (من زر الموقع في الصفحة الرئيسية أو من السلة) يُستخدم تلقائياً
+  const { locations, active } = useSavedLocations();
+  const [locationPanelOpen, setLocationPanelOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string>("");
+
+  const locationStatus: "idle" | "loading" | "success" | "error" = locating
+    ? "loading"
+    : active
+      ? "success"
+      : locationError
+        ? "error"
+        : "idle";
+  const locationCoords =
+    typeof active?.lat === "number" && typeof active?.lng === "number"
+      ? { lat: active.lat, lng: active.lng }
+      : null;
+  const savedLocationText = active ? `${active.label} — ${active.details}` : "";
 
   // حساب أجرة التوصيل
   const deliveryFee = delivery === "home" && totalPrice < FREE_DELIVERY_THRESHOLD ? DELIVERY_FEE : 0;
@@ -79,22 +89,37 @@ export default function Cart() {
     }
   }, [name, phone, remember]);
 
-  const handleGetLocation = () => {
+  const chooseSavedLocation = (id: string) => {
+    setActiveLocationId(id);
+    setLocationError("");
+    setLocationPanelOpen(false);
+  };
+
+  const useNewLocation = () => {
     if (!navigator.geolocation) {
       setLocationError("المتصفح لا يدعم تحديد الموقع");
-      setLocationStatus("error");
       return;
     }
-    setLocationStatus("loading");
+    setLocating(true);
     setLocationError("");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setLocationCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLocationStatus("success");
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const existing = locations.find((item) => item.label === "موقعي الحالي");
+        const location: SavedLocation = {
+          id: existing?.id ?? newLocationId(),
+          label: "موقعي الحالي",
+          details: `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`,
+          ...coords,
+        };
+        upsertLocation(location);
+        setActiveLocationId(location.id);
+        setLocating(false);
+        setLocationPanelOpen(false);
       },
       () => {
+        setLocating(false);
         setLocationError("لم يتم السماح بالوصول للموقع، تأكد من إذن الموقع في المتصفح");
-        setLocationStatus("error");
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -112,7 +137,7 @@ export default function Cart() {
     if (!name.trim()) { showError("الرجاء إدخال الاسم الكامل"); return; }
     if (!phone.trim()) { showError("الرجاء إدخال رقم الهاتف"); return; }
     if (!/^\d{10}$/.test(phone.trim())) { showError("رقم الهاتف يجب أن يتكون من 10 أرقام فقط (بدون حروف أو رموز)"); return; }
-    if (delivery === "home" && locationStatus !== "success") { showError("الرجاء اختيار موقع التوصيل من زر الموقع في الصفحة الرئيسية"); return; }
+    if (delivery === "home" && locationStatus !== "success") { showError("الرجاء اختيار موقع التوصيل"); return; }
     setValidationError("");
     setIsSubmitting(true);
 
@@ -343,10 +368,45 @@ export default function Cart() {
               {delivery === "home" && (
                 <div>
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1 block">موقع التوصيل</label>
-                  <button onClick={handleGetLocation} disabled={locationStatus === "loading"} className={`w-full rounded-xl border flex items-center gap-3 px-3 py-3 text-sm font-medium transition-all text-right ${locationStatus === "success" ? "border-green-400 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300" : locationStatus === "error" ? "border-red-300 bg-red-50 dark:bg-red-950/30 text-red-500" : "border-input bg-muted/40 text-muted-foreground hover:bg-muted/70"}`}>
+                  <button onClick={() => setLocationPanelOpen((open) => !open)} disabled={locating} className={`w-full rounded-xl border flex items-center gap-3 px-3 py-3 text-sm font-medium transition-all text-right ${locationStatus === "success" ? "border-green-400 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300" : locationStatus === "error" ? "border-red-300 bg-red-50 dark:bg-red-950/30 text-red-500" : "border-input bg-muted/40 text-muted-foreground hover:bg-muted/70"}`}>
                     {locationStatus === "success" ? <CheckCircle className="w-4 h-4 flex-shrink-0 text-green-500" /> : locationStatus === "loading" ? <Navigation className="w-4 h-4 flex-shrink-0 animate-pulse" /> : <MapPin className="w-4 h-4 flex-shrink-0" />}
-                    <span className="flex-1 text-right">{locationStatus === "loading" ? "جاري تحديد الموقع..." : locationStatus === "success" ? savedLocationText || "تم تحديد الموقع ✓" : "📍 حدّد موقع التوصيل"}</span>
+                    <span className="flex-1 text-right">{locationStatus === "loading" ? "جاري تحديد الموقع..." : locationStatus === "success" ? savedLocationText || "تم تحديد الموقع ✓" : "📍 اختر موقع التوصيل"}</span>
                   </button>
+                  {locationPanelOpen && (
+                    <div className="mt-2 rounded-xl border border-border bg-card overflow-hidden">
+                      {locations.length > 0 && (
+                        <div className="divide-y divide-border">
+                          {locations.map((location) => {
+                            const isActive = location.id === active?.id;
+                            return (
+                              <button
+                                key={location.id}
+                                type="button"
+                                onClick={() => chooseSavedLocation(location.id)}
+                                className="w-full flex items-center gap-2 px-3 py-2.5 text-right hover:bg-muted/50 transition-colors"
+                              >
+                                <MapPin className="w-4 h-4 flex-shrink-0 text-primary" />
+                                <span className="flex-1 min-w-0">
+                                  <span className="block text-sm font-bold text-foreground truncate">{location.label}</span>
+                                  <span className="block text-xs text-muted-foreground truncate">{location.details}</span>
+                                </span>
+                                {isActive && <CheckCircle className="w-4 h-4 flex-shrink-0 text-green-500" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={useNewLocation}
+                        disabled={locating}
+                        className="w-full flex items-center gap-2 px-3 py-3 text-sm font-bold text-primary hover:bg-muted/50 transition-colors disabled:opacity-60 border-t border-border"
+                      >
+                        {locating ? <Navigation className="w-4 h-4 animate-pulse" /> : <Plus className="w-4 h-4" />}
+                        <span className="flex-1 text-right">{locating ? "جاري تحديد الموقع..." : "تحديد موقع جديد"}</span>
+                      </button>
+                    </div>
+                  )}
                   {locationStatus === "error" && <p className="text-xs text-red-500 mt-1 font-medium">{locationError}</p>}
                   {locationStatus === "success" && locationCoords && (
                     <a href={`https://maps.google.com/?q=${locationCoords.lat},${locationCoords.lng}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-1 block font-medium">عرض موقعك على الخريطة</a>
