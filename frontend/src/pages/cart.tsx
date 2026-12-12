@@ -370,6 +370,167 @@ export default function Cart() {
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1 block">موقع التوصيل</label>
                   <button onClick={() => setLocationPanelOpen((open) => !open)} disabled={locating} className={`w-full rounded-xl border flex items-center gap-3 px-3 py-3 text-sm font-medium transition-all text-right ${locationStatus === "success" ? "border-green-400 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300" : locationStatus === "error" ? "border-red-300 bg-red-50 dark:bg-red-950/30 text-red-500" : "border-input bg-muted/40 text-muted-foreground hover:bg-muted/70"}`}>
                     {locationStatus === "success" ? <CheckCircle className="w-4 h-4 flex-shrink-0 text-green-500" /> : locationStatus === "loading" ? <Navigation className="w-4 h-4 flex-shrink-0 animate-pulse" /> : <MapPin className="w-4 h-4 flex-shrink-0" />}
-                    <span className="flex-1 text-right">{locationStatus === "loading" ? "جاري تحديد الموقع..." : locationStatus === "success" ? savedLocationText || "تم تحديد الموقع ✓" : "📍 اختر موقع التوصيل"}</span>
                     <ChevronDown className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${locationPanelOpen ? "rotate-180" : ""}`} />
+                    <span className="flex-1 text-right">{locationStatus === "loading" ? "جاري تحديد الموقع..." : locationStatus === "success" ? savedLocationText || "تم تحديد الموقع ✓" : "📍 اختر موقع التوصيل"}</span>
                   </button>
+                  {locationPanelOpen && (
+                    <div className="mt-2 rounded-xl border border-border bg-card overflow-hidden">
+                      {locations.length > 0 && (
+                        <div className="divide-y divide-border">
+                          {locations.map((location) => {
+                            const isActive = location.id === active?.id;
+                            return (
+                              <button
+                                key={location.id}
+                                type="button"
+                                onClick={() => chooseSavedLocation(location.id)}
+                                className="w-full flex items-center gap-2 px-3 py-2.5 text-right hover:bg-muted/50 transition-colors"
+                              >
+                                <MapPin className="w-4 h-4 flex-shrink-0 text-primary" />
+                                <span className="flex-1 min-w-0">
+                                  <span className="block text-sm font-bold text-foreground truncate">{location.label}</span>
+                                  <span className="block text-xs text-muted-foreground truncate">{location.details}</span>
+                                </span>
+                                {isActive && <CheckCircle className="w-4 h-4 flex-shrink-0 text-green-500" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={useNewLocation}
+                        disabled={locating}
+                        className="w-full flex items-center gap-2 px-3 py-3 text-sm font-bold text-primary hover:bg-muted/50 transition-colors disabled:opacity-60 border-t border-border"
+                      >
+                        {locating ? <Navigation className="w-4 h-4 animate-pulse" /> : <Plus className="w-4 h-4" />}
+                        <span className="flex-1 text-right">{locating ? "جاري تحديد الموقع..." : "تحديد موقع جديد"}</span>
+                      </button>
+                    </div>
+                  )}
+                  {locationStatus === "error" && <p className="text-xs text-red-500 mt-1 font-medium">{locationError}</p>}
+                  {locationStatus === "success" && locationCoords && (
+                    <a href={`https://maps.google.com/?q=${locationCoords.lat},${locationCoords.lng}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-1 block font-medium">عرض موقعك على الخريطة</a>
+                  )}
+                </div>
+              )}
+              <label className="flex items-center gap-2.5 cursor-pointer select-none mt-1">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="w-4 h-4 rounded border-input accent-primary cursor-pointer" />
+                <span className="text-sm font-medium text-muted-foreground">تذكرني (حفظ بياناتي للمرة القادمة)</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="bg-card rounded-2xl shadow-sm border border-border p-6">
+            <h2 className="text-lg font-black text-foreground mb-4">طريقة الاستلام:</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => storeStatus !== "pickup_only" && setDelivery("home")} disabled={storeStatus === "pickup_only"} className={`flex flex-col items-center gap-2 py-4 px-3 rounded-xl border-2 text-sm font-bold transition-all ${storeStatus === "pickup_only" ? "border-border bg-muted text-muted-foreground opacity-40 cursor-not-allowed" : delivery === "home" ? "border-primary bg-primary/5 text-foreground" : "border-border bg-background text-muted-foreground hover:border-primary/40"}`}>
+                <Truck className="w-6 h-6" />
+                توصيل للمنزل 🛵
+              </button>
+              <button onClick={() => setDelivery("pickup")} className={`flex flex-col items-center gap-2 py-4 px-3 rounded-xl border-2 text-sm font-bold transition-all ${delivery === "pickup" ? "border-primary bg-primary/5 text-foreground" : "border-border bg-background text-muted-foreground hover:border-primary/40"}`}>
+                <Store className="w-6 h-6" />
+                استلام من المحل 🏪
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-card rounded-2xl shadow-md border border-border p-6 md:p-8 sticky top-28">
+            <h2 className="text-2xl font-black border-b border-border pb-4 mb-6">ملخص الطلب</h2>
+            <div className="space-y-4 mb-6 text-lg">
+              <div className="flex justify-between font-medium">
+                <span className="text-muted-foreground">عدد العناصر</span>
+                <span>{items.reduce((sum, i) => sum + i.quantity, 0)}</span>
+              </div>
+              <div className="flex justify-between font-medium">
+                <span className="text-muted-foreground">المجموع</span>
+                <span>{totalPrice.toLocaleString("ar-SY")} ل.س</span>
+              </div>
+              {delivery === "home" && (
+                <div className="flex justify-between font-medium">
+                  <span className="text-muted-foreground">أجرة التوصيل</span>
+                  {deliveryFee > 0 ? (
+                    <span className="text-destructive font-bold">{DELIVERY_FEE} ل.س</span>
+                  ) : (
+                    <span className="text-green-600 font-bold">مجاني ✅</span>
+                  )}
+                </div>
+              )}
+              {delivery === "home" && totalPrice < FREE_DELIVERY_THRESHOLD && (
+                <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
+                  أضف {(FREE_DELIVERY_THRESHOLD - totalPrice).toLocaleString("ar-SY")} ل.س للحصول على توصيل مجاني
+                </p>
+              )}
+              <div className="flex justify-between font-black text-xl text-primary pt-4 border-t border-border">
+                <span>المجموع الكلي</span>
+                <span>{grandTotal.toLocaleString("ar-SY")} <span className="text-sm font-medium text-muted-foreground">ل.س</span></span>
+              </div>
+            </div>
+
+            {storeStatus === "closed" ? (
+              <div className="bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-300 p-4 rounded-xl text-sm font-semibold mb-6 border border-red-200 dark:border-red-900/50 flex items-center gap-2">
+                <XCircle className="w-4 h-4 flex-shrink-0" />
+                المتجر مغلق حالياً، لا يمكن إتمام الطلبات في هذا الوقت.
+              </div>
+            ) : !userLoading && !user ? (
+              <div className="space-y-3">
+                <div className="bg-yellow-50 dark:bg-yellow-950/30 text-yellow-800 dark:text-yellow-300 p-4 rounded-xl text-sm font-semibold border border-yellow-200 dark:border-yellow-900/50 flex items-center gap-2">
+                  <LogIn className="w-4 h-4 flex-shrink-0" />
+                  يجب تسجيل الدخول أولاً لإتمام الطلب
+                </div>
+                <div className="hidden md:block">
+                  <Button size="lg" className="w-full h-14 text-lg font-bold gap-2" asChild>
+                    <Link href="/login"><LogIn className="w-5 h-5" />تسجيل الدخول</Link>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {validationError && (
+                  <div ref={errorRef} className="bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm font-semibold mb-3 border border-red-200 dark:border-red-900/50 flex items-center gap-2">
+                    <XCircle className="w-4 h-4 flex-shrink-0" />{validationError}
+                  </div>
+                )}
+                <div className="bg-green-50 dark:bg-green-950/30 text-green-800 dark:text-green-300 p-4 rounded-xl text-sm font-medium mb-4 md:mb-6 border border-green-200 dark:border-green-900/50">
+                  سيتم إرسال تفاصيل طلبك عبر واتساب لتأكيد وقت التوصيل.
+                </div>
+                {/* زر الطلب داخل البطاقة للشاشات الكبيرة فقط — على الجوال يظهر في الشريط الثابت أسفل الشاشة */}
+                <div className="hidden md:block">
+                  <Button size="lg" disabled={isSubmitting} className="w-full h-14 text-lg font-bold gap-3 bg-[#25D366] hover:bg-[#128C7E] text-white shadow-lg shadow-[#25D366]/20 border-none disabled:opacity-50 disabled:cursor-not-allowed" onClick={handleWhatsAppCheckout}>
+                    {isSubmitting ? "جاري إرسال الطلب..." : "اطلب عبر واتساب"}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* شريط الطلب الثابت أسفل الشاشة (الجوال فقط) — فوق شريط التنقل السفلي */}
+      {storeStatus !== "closed" && (
+        <div
+          className="md:hidden fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-primary/20 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur-md"
+          style={{ backgroundColor: "rgba(232, 213, 176, 0.95)" }}
+        >
+          <div className="px-4 py-2.5 flex items-center gap-3">
+            <div className="flex flex-col leading-tight flex-shrink-0">
+              <span className="text-[11px] font-medium text-muted-foreground">المجموع الكلي</span>
+              <span className="text-base font-black text-primary">
+                {grandTotal.toLocaleString("ar-SY")} <span className="text-[10px] font-medium text-muted-foreground">ل.س</span>
+              </span>
+            </div>
+            {!userLoading && !user ? (
+              <Button className="flex-1 h-11 text-sm font-bold gap-2" asChild>
+                <Link href="/login"><LogIn className="w-4 h-4" />تسجيل الدخول</Link>
+              </Button>
+            ) : (
+              <Button className="flex-1 h-11 text-sm font-bold gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white shadow-lg shadow-[#25D366]/20 border-none disabled:opacity-50 disabled:cursor-not-allowed" disabled={isSubmitting} onClick={handleWhatsAppCheckout}>
+                {isSubmitting ? "جاري الإرسال..." : "اطلب عبر واتساب"}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
