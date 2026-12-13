@@ -2,7 +2,6 @@ import { Router } from "express";
 import { db, customersTable } from "../db";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
-import { createHash } from "crypto";
 import { signToken } from "../lib/jwt.js";
 
 const router = Router();
@@ -12,13 +11,9 @@ const SYRIAN_PHONE_REGEX = /^09\d{8}$/;
 // تكلفة bcrypt: 12 جولة salt — توازن جيد بين الأمان والأداء لتسجيل الدخول
 const BCRYPT_SALT_ROUNDS = 12;
 
-// هاش قديم (sha256 بـ salt ثابت) — يُستخدم فقط للتحقق من كلمات المرور
-// المخزّنة قبل الانتقال إلى bcrypt، ثم تُرقّى تلقائياً عند أول دخول ناجح
-function legacyHashPassword(password: string): string {
-  // تُستخدم فقط للتحقق من هاش قديم عند الدخول، ثم يُرقّى الحساب إلى bcrypt فوراً.
-  // لا تُستخدم أبداً لتخزين كلمة مرور جديدة.
-  // codeql[js/insufficient-password-hash]
-  return createHash("sha256").update(password + "binalzain-salt").digest("hex");
+// يتحقق من كلمة المرور مقابل هاش bcrypt فقط (أي هاش لا يبدأ بـ $2 يُرفض)
+function verifyPassword(password: string, storedHash: string): boolean {
+  return storedHash.startsWith("$2") && bcrypt.compareSync(password, storedHash);
 }
 
 function hashPassword(password: string): string {
@@ -83,21 +78,7 @@ router.post("/auth/login", async (req: any, res: any) => {
       return res.status(401).json({ error: "رقم الهاتف أو كلمة المرور غير صحيحة" });
     }
 
-    // التحقق من كلمة المرور: bcrypt (الحديث) أو sha256 القديم مع ترقية تلقائية
-    let passwordValid = false;
-    if (customer.passwordHash.startsWith("$2")) {
-      passwordValid = bcrypt.compareSync(password, customer.passwordHash);
-    } else {
-      passwordValid = customer.passwordHash === legacyHashPassword(password);
-      if (passwordValid) {
-        // ترقية شفافة: استبدال الهاش القديم بـ bcrypt عند أول دخول ناجح
-        await db
-          .update(customersTable)
-          .set({ passwordHash: hashPassword(password) })
-          .where(eq(customersTable.id, customer.id));
-      }
-    }
-    if (!passwordValid) {
+    if (!verifyPassword(password, customer.passwordHash)) {
       return res.status(401).json({ error: "رقم الهاتف أو كلمة المرور غير صحيحة" });
     }
     if (!customer.isActive) {
@@ -150,7 +131,7 @@ router.get("/auth/me", async (req: any, res: any) => {
       createdAt: customer.createdAt.toISOString(),
     });
   } catch (err) {
-    req.log.error({ err }, "Auth me failed");
+    req.log.error({ err }, "Auth_me failed");
     return res.status(500).json({ error: "خطأ في الخادم" });
   }
 });
@@ -183,12 +164,7 @@ router.patch("/auth/profile", async (req: any, res: any) => {
       if (!currentPassword) {
         return res.status(400).json({ error: "يجب إدخال كلمة المرور الحالية" });
       }
-      // نفس منطق الدخول: bcrypt حديث أو sha256 قديم
-      const isBcryptHash = customer.passwordHash.startsWith("$2");
-      const currentValid = isBcryptHash
-        ? bcrypt.compareSync(currentPassword, customer.passwordHash)
-        : customer.passwordHash === legacyHashPassword(currentPassword);
-      if (!currentValid) {
+      if (!verifyPassword(currentPassword, customer.passwordHash)) {
         return res.status(400).json({ error: "كلمة المرور الحالية غير صحيحة" });
       }
       if (newPassword.length < 6) {
