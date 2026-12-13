@@ -2,6 +2,7 @@ export * from "./categories";
 export * from "./products";
 export * from "./orders";
 export * from "./customers";
+export * from "./customerAddresses";
 export * from "./notifications";
 export * from "./settings";
 export * from "./dailySalesSummary";

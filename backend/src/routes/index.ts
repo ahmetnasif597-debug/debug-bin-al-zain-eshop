@@ -13,6 +13,7 @@ import reportsRouter from "./reports";
 import bulkImportRouter from "./bulk-import";
 import pushRouter from "./push";
 import bannersRouter from "./banners";
+import addressesRouter from "./addresses";
 
 const router = Router();
 
@@ -30,5 +31,6 @@ router.use(settingsRouter);
 router.use(reportsRouter);
 router.use(pushRouter);
 router.use(bannersRouter);
+router.use(addressesRouter);
 
 export default router;
