@@ -76,6 +76,11 @@ function rejectCrossSiteWrites(req: any, res: any, next: any) {
   if (!isProduction || ["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     return next();
   }
+  // المتصفحات الحديثة ترسل هذا الترويس: نرفض أي كتابة من نطاق آخر
+  const fetchSite = req.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return res.status(403).json({ error: "طلب مرفوض: مصدر غير مسموح" });
+  }
   const origin = req.get("origin");
   if (!origin) return next();
   const ownOrigin = `${req.protocol}://${req.get("host")}`;

@@ -15,6 +15,9 @@ const BCRYPT_SALT_ROUNDS = 12;
 // هاش قديم (sha256 بـ salt ثابت) — يُستخدم فقط للتحقق من كلمات المرور
 // المخزّنة قبل الانتقال إلى bcrypt، ثم تُرقّى تلقائياً عند أول دخول ناجح
 function legacyHashPassword(password: string): string {
+  // تُستخدم فقط للتحقق من هاش قديم عند الدخول، ثم يُرقّى الحساب إلى bcrypt فوراً.
+  // لا تُستخدم أبداً لتخزين كلمة مرور جديدة.
+  // codeql[js/insufficient-password-hash]
   return createHash("sha256").update(password + "binalzain-salt").digest("hex");
 }
 
