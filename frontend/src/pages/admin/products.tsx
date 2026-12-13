@@ -10,6 +10,7 @@ import {
 } from "@/lib/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { safeImageSrc } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -477,7 +478,7 @@ export default function AdminProducts() {
                 {uploadPreview || formData.imageUrl ? (
                   <div className="relative w-full h-36 rounded-xl overflow-hidden border border-border bg-muted">
                     <img
-                      src={uploadPreview || formData.imageUrl}
+                      src={safeImageSrc(uploadPreview || formData.imageUrl)}
                       alt="معاينة الصورة"
                       className="w-full h-full object-cover"
                     />
