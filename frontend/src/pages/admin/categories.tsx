@@ -9,6 +9,7 @@ import {
 } from "@/lib/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { safeImageSrc } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -228,7 +229,7 @@ export default function AdminCategories() {
               />
               {uploadPreview ? (
                 <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border bg-muted/20">
-                  <img src={uploadPreview} alt="معاينة" className="w-full h-full object-cover" />
+                  <img src={safeImageSrc(uploadPreview)} alt="معاينة" className="w-full h-full object-cover" />
                   <button
                     type="button"
                     onClick={() => { setUploadPreview(""); setFormData(prev => ({ ...prev, imageUrl: "" })); }}
@@ -287,7 +288,7 @@ function CategoryCard({ cat, onEdit, onDelete }: { cat: any; onEdit: (c: any) =>
     <Card className="overflow-hidden border-border/50 hover:border-primary/30 transition-colors">
       <div className="aspect-[2/1] bg-muted/20 relative">
         {cat.imageUrl ? (
-          <img src={cat.imageUrl} alt={cat.nameAr} className="w-full h-full object-cover" />
+          <img src={safeImageSrc(cat.imageUrl)} alt={cat.nameAr} className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground">
             <ImageIcon className="w-8 h-8 opacity-20" />
