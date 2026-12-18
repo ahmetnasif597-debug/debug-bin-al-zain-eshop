@@ -157,7 +157,8 @@ function Router() {
       <Route path="/login">
         <LoginPage />
       </Route>
-      <Route path="/reset-password">
+      {/* الرابط يصل بصيغة #/reset-password?token=... لذا نطابق مع الاستعلام */}
+      <Route path={/^\/reset-password(?:\?.*)?$/}>
         <PublicLayout><ResetPasswordPage /></PublicLayout>
       </Route>
       <Route path="/profile">
