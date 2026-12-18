@@ -8,17 +8,9 @@ import {
   CreateProductBody,
   UpdateProductBody,
 } from "../schemas";
+import { requireAdmin } from "../middleware/auth.js";
 
 const router = Router();
-
-// الدالة المصلحة بالكامل لتعمل مع نظام الـ JWT والـ Cookies بمشروعك
-function requireAdmin(req: any, res: any): boolean {
-  if (!req.user?.isAdmin) {
-    res.status(401).json({ error: "Unauthorized" });
-    return false;
-  }
-  return true;
-}
 
 // يضيف عمود ترتيب العرض تلقائيًا إذا مو موجود بعد بقاعدة البيانات - ما بيحتاج migration يدوي
 let sortOrderColumnEnsured = false;
@@ -130,8 +122,7 @@ router.get("/products/:id", async (req: any, res: any) => {
   }
 });
 
-router.post("/products", async (req: any, res: any) => {
-  if (!requireAdmin(req, res)) return;
+router.post("/products", requireAdmin, async (req: any, res: any) => {
   try {
     const body = CreateProductBody.parse(req.body);
     const [row] = await db
@@ -175,8 +166,7 @@ router.post("/products", async (req: any, res: any) => {
 });
 
 // تبديل سريع لحالة التوفر — يقبل { inStock } فقط بدون باقي حقول المنتج
-router.patch("/products/:id/stock", async (req: any, res: any) => {
-  if (!requireAdmin(req, res)) return;
+router.patch("/products/:id/stock", requireAdmin, async (req: any, res: any) => {
   try {
     const { id } = GetProductParams.parse({ id: Number(req.params.id) });
     const inStock = req.body?.inStock;
@@ -203,8 +193,7 @@ router.patch("/products/:id/stock", async (req: any, res: any) => {
 });
 
 // إعادة ترتيب المنتجات (سحب وإفلات)
-router.patch("/products/reorder", async (req: any, res: any) => {
-  if (!requireAdmin(req, res)) return;
+router.patch("/products/reorder", requireAdmin, async (req: any, res: any) => {
   try {
     await ensureSortOrderColumn();
     const items = req.body?.items as { id: number; sortOrder: number }[] | undefined;
@@ -225,8 +214,7 @@ router.patch("/products/reorder", async (req: any, res: any) => {
   }
 });
 
-router.put("/products/:id", async (req: any, res: any) => {
-  if (!requireAdmin(req, res)) return;
+router.put("/products/:id", requireAdmin, async (req: any, res: any) => {
   try {
     const { id } = GetProductParams.parse({ id: Number(req.params.id) });
     const body = UpdateProductBody.parse(req.body);
@@ -265,8 +253,7 @@ router.put("/products/:id", async (req: any, res: any) => {
   }
 });
 
-router.delete("/products/:id", async (req: any, res: any) => {
-  if (!requireAdmin(req, res)) return;
+router.delete("/products/:id", requireAdmin, async (req: any, res: any) => {
   try {
     const { id } = GetProductParams.parse({ id: Number(req.params.id) });
     const [existing] = await db.select().from(productsTable).where(eq(productsTable.id, id));
