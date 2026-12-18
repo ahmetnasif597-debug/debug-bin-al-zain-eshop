@@ -3,9 +3,8 @@ import { useStoreStatus } from "@/context/store-status-context";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Trash2, Plus, Minus, ShoppingBag, Truck, Store, User, Phone, MapPin, XCircle, LogIn, Navigation, CheckCircle, ChevronDown } from "lucide-react";
+import { Trash2, Plus, Minus, ShoppingBag, Truck, Store, User, Phone, MapPin, XCircle, Navigation, CheckCircle, ChevronDown } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
 import {
   newLocationId,
   setActiveLocationId,
@@ -29,23 +28,9 @@ function loadSaved(): { name: string; phone: string; remember: boolean } {
   return { name: "", phone: "", remember: false };
 }
 
-function useCurrentUser() {
-  return useQuery({
-    queryKey: ["/api/auth/me"],
-    queryFn: async () => {
-      const res = await fetch("/api/auth/me", { credentials: "include" });
-      if (!res.ok) return null;
-      return res.json();
-    },
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-}
-
 export default function Cart() {
   const { items, updateQuantity, updateFlavorBreakdown, removeItem, totalPrice, clearCart } = useCart();
   const { status: storeStatus } = useStoreStatus();
-  const { data: user, isLoading: userLoading } = useCurrentUser();
 
   const saved = loadSaved();
   const [name, setName] = useState(saved.name);
@@ -472,18 +457,6 @@ export default function Cart() {
                 <XCircle className="w-4 h-4 flex-shrink-0" />
                 المتجر مغلق حالياً، لا يمكن إتمام الطلبات في هذا الوقت.
               </div>
-            ) : !userLoading && !user ? (
-              <div className="space-y-3">
-                <div className="bg-yellow-50 dark:bg-yellow-950/30 text-yellow-800 dark:text-yellow-300 p-4 rounded-xl text-sm font-semibold border border-yellow-200 dark:border-yellow-900/50 flex items-center gap-2">
-                  <LogIn className="w-4 h-4 flex-shrink-0" />
-                  يجب تسجيل الدخول أولاً لإتمام الطلب
-                </div>
-                <div className="hidden md:block">
-                  <Button size="lg" className="w-full h-14 text-lg font-bold gap-2" asChild>
-                    <Link href="/login"><LogIn className="w-5 h-5" />تسجيل الدخول</Link>
-                  </Button>
-                </div>
-              </div>
             ) : (
               <>
                 {validationError && (
@@ -519,15 +492,9 @@ export default function Cart() {
                 {grandTotal.toLocaleString("ar-SY")} <span className="text-[10px] font-medium text-muted-foreground">ل.س</span>
               </span>
             </div>
-            {!userLoading && !user ? (
-              <Button className="flex-1 h-11 text-sm font-bold gap-2" asChild>
-                <Link href="/login"><LogIn className="w-4 h-4" />تسجيل الدخول</Link>
-              </Button>
-            ) : (
-              <Button className="flex-1 h-11 text-sm font-bold gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white shadow-lg shadow-[#25D366]/20 border-none disabled:opacity-50 disabled:cursor-not-allowed" disabled={isSubmitting} onClick={handleWhatsAppCheckout}>
-                {isSubmitting ? "جاري الإرسال..." : "اطلب عبر واتساب"}
-              </Button>
-            )}
+            <Button className="flex-1 h-11 text-sm font-bold gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white shadow-lg shadow-[#25D366]/20 border-none disabled:opacity-50 disabled:cursor-not-allowed" disabled={isSubmitting} onClick={handleWhatsAppCheckout}>
+              {isSubmitting ? "جاري الإرسال..." : "اطلب عبر واتساب"}
+            </Button>
           </div>
         </div>
       )}
