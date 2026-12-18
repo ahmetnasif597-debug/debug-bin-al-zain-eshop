@@ -17,3 +17,25 @@ export function attachUser(req: Request, _res: Response, next: NextFunction): vo
   }
   next();
 }
+
+/**
+ * يرفض الطلب فوراً بـ 401 قبل أي معالجة إذا لم يكن المستخدم مسؤولاً.
+ */
+export function requireAdmin(req: any, res: Response, next: NextFunction): void {
+  if (!req.user?.isAdmin) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  next();
+}
+
+/**
+ * يرفض الطلب فوراً بـ 401 قبل أي معالجة إذا لم يكن المستخدم زبوناً مسجّلاً.
+ */
+export function requireCustomer(req: any, res: Response, next: NextFunction): void {
+  if (!req.user?.customerId) {
+    res.status(401).json({ error: "غير مسجل الدخول" });
+    return;
+  }
+  next();
+}

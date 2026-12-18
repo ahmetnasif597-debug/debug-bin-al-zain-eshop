@@ -3,6 +3,7 @@ export * from "./products";
 export * from "./orders";
 export * from "./customers";
 export * from "./customerAddresses";
+export * from "./passwordResetTokens";
 export * from "./notifications";
 export * from "./settings";
 export * from "./dailySalesSummary";
