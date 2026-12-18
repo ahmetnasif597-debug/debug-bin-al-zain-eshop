@@ -10,7 +10,7 @@ import {
 } from "@/lib/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { safeImageSrc } from "@/lib/utils";
+import { safeImageSrc, compressImage } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -24,8 +24,9 @@ import { Plus, Search, Edit2, Trash2, Loader2, Upload, X, Image as ImageIcon, Gr
 import { BulkImportModal } from "@/components/admin/BulkImportModal";
 
 async function uploadImageToStorage(file: File): Promise<string> {
+  const compressed = await compressImage(file);
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", compressed);
   const res = await fetch("/api/storage/uploads", {
     method: "POST",
     body: formData,
