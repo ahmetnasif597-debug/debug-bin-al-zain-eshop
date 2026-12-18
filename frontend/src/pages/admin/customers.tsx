@@ -28,6 +28,28 @@ export default function AdminCustomers() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [toggleLoadingId, setToggleLoadingId] = useState<number | null>(null);
+  const [resetLink, setResetLink] = useState("");
+  const [resetLinkLoading, setResetLinkLoading] = useState(false);
+
+  const handleGenerateResetLink = async (customer: any) => {
+    setResetLinkLoading(true);
+    try {
+      const res = await fetch(`/api/admin/customers/${customer.id}/reset-link`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({ title: data.error ?? "فشل إنشاء رابط إعادة التعيين", variant: "destructive" });
+        return;
+      }
+      setResetLink(data.link);
+    } catch {
+      toast({ title: "خطأ في الاتصال", variant: "destructive" });
+    } finally {
+      setResetLinkLoading(false);
+    }
+  };
 
   const handleToggleActive = async (customer: any, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -147,7 +169,7 @@ export default function AdminCustomers() {
                 <TableRow
                   key={customer.id}
                   className="hover:bg-muted/30 cursor-pointer"
-                  onClick={() => setSelected(customer)}
+                  onClick={() => { setSelected(customer); setResetLink(""); }}
                 >
                   <TableCell className="text-muted-foreground font-medium">{idx + 1}</TableCell>
                   <TableCell className="font-bold">{customer.fullName}</TableCell>
@@ -307,6 +329,48 @@ export default function AdminCustomers() {
                   <KeyRound className="w-4 h-4" />
                   تغيير كلمة السر
                 </Button>
+              </div>
+
+              <div className="space-y-2 pt-1 border-t border-border">
+                <Button
+                  variant="outline"
+                  className="w-full gap-2"
+                  disabled={resetLinkLoading}
+                  onClick={() => handleGenerateResetLink(selected)}
+                >
+                  {resetLinkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+                  إنشاء رابط استعادة كلمة المرور
+                </Button>
+                {resetLink && (
+                  <div className="rounded-xl border bg-muted/40 p-3 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      أرسل هذا الرابط للزبون عبر واتساب. صالح 30 دقيقة ولمرة واحدة فقط.
+                    </p>
+                    <p className="text-xs font-mono break-all" dir="ltr">{resetLink}</p>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(resetLink);
+                          toast({ title: "تم نسخ الرابط" });
+                        }}
+                      >
+                        نسخ الرابط
+                      </Button>
+                      <Button size="sm" className="flex-1" asChild>
+                        <a
+                          href={`https://wa.me/${selected.phone.replace(/^0/, "963")}?text=${encodeURIComponent("رابط إعادة تعيين كلمة المرور لمتجر بن الزين (صالح 30 دقيقة ولمرة واحدة):\n" + resetLink)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          إرسال واتساب
+                        </a>
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
