@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { signToken } from "../lib/jwt.js";
 import { requireAdmin } from "../middleware/auth.js";
-import { generateResetToken } from "../lib/passwordReset.js";
+import { generateResetToken, ensurePasswordResetTable } from "../lib/passwordReset.js";
 
 const router = Router();
 
@@ -153,6 +153,7 @@ router.post("/admin/customers/:id/reset-link", requireAdmin, async (req: any, re
     if (!customer) return res.status(404).json({ error: "Customer not found" });
     if (!customer.isActive) return res.status(400).json({ error: "حساب هذا الزبون معطل" });
 
+    await ensurePasswordResetTable();
     const { token, tokenHash, expiresAt } = generateResetToken();
     // إبطال أي روابط سابقة للزبون ثم حفظ الهاش فقط
     await db.delete(passwordResetTokensTable).where(eq(passwordResetTokensTable.customerId, id));
