@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { User, Phone, Lock, LogIn, UserPlus, Eye, EyeOff } from "lucide-react";
+import { User, Phone, Lock, LogIn, UserPlus, Eye, EyeOff, ArrowRight, MessageCircle, KeyRound } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetAuthMeQueryKey } from "@/lib/api-client";
 
@@ -23,6 +23,37 @@ export default function LoginPage() {
 
   const [loginForm, setLoginForm] = useState({ phone: "", password: "" });
   const [registerForm, setRegisterForm] = useState({ fullName: "", phone: "", password: "" });
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotPhone, setForgotPhone] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotMessage, setForgotMessage] = useState("");
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!SYRIAN_PHONE_REGEX.test(forgotPhone.trim())) {
+      toast({ title: "رقم الهاتف يجب أن يكون رقماً سورياً صحيحاً (يبدأ بـ 09 ويتكون من 10 أرقام)", variant: "destructive" });
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ phone: forgotPhone.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast({ title: data.error || "تعذر إرسال الطلب", variant: "destructive" });
+        return;
+      }
+      setForgotMessage(data.message || "إذا كان الرقم مسجلاً لدينا، تواصل معنا عبر واتساب لإعادة تعيين كلمة المرور.");
+    } catch {
+      toast({ title: "خطأ في الاتصال بالخادم", variant: "destructive" });
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,7 +138,7 @@ export default function LoginPage() {
         >
           <div className="flex relative">
             <button
-              onClick={() => setTab("login")}
+              onClick={() => { setTab("login"); setForgotMode(false); }}
               className={`flex-1 py-4 text-sm font-bold flex items-center justify-center gap-2 transition-colors relative z-10 ${
                 tab === "login" ? "text-primary" : "text-muted-foreground hover:text-foreground"
               }`}
@@ -133,7 +164,71 @@ export default function LoginPage() {
 
           <div className="p-8">
             <AnimatePresence mode="wait">
-              {tab === "login" && (
+              {tab === "login" && forgotMode && (
+                <motion.form
+                  key="forgot"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.25 }}
+                  onSubmit={handleForgot}
+                  className="space-y-5"
+                >
+                  <div className="text-center mb-2">
+                    <h2 className="text-2xl font-black text-foreground">استعادة كلمة المرور</h2>
+                    <p className="text-muted-foreground text-sm mt-1">أدخل رقم هاتفك وسنساعدك على استعادة حسابك</p>
+                  </div>
+
+                  {!forgotMessage ? (
+                    <>
+                      <div className="space-y-2">
+                        <Label className="font-bold">رقم الهاتف</Label>
+                        <div className="relative">
+                          <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <Input
+                            type="tel"
+                            placeholder="09xxxxxxxx"
+                            className="pr-10"
+                            dir="ltr"
+                            required
+                            maxLength={10}
+                            value={forgotPhone}
+                            onChange={e => setForgotPhone(e.target.value.replace(/\D/g, ""))}
+                          />
+                        </div>
+                      </div>
+                      <Button type="submit" className="w-full font-bold h-11 text-base gap-2" disabled={forgotLoading}>
+                        <KeyRound className="w-4 h-4" />
+                        {forgotLoading ? "جاري الإرسال..." : "إرسال الطلب"}
+                      </Button>
+                    </>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="bg-green-50 dark:bg-green-950/30 text-green-800 dark:text-green-300 p-4 rounded-xl text-sm font-medium border border-green-200 dark:border-green-900/50">
+                        {forgotMessage}
+                      </div>
+                      <a
+                        href={`https://wa.me/963962823756?text=${encodeURIComponent("مرحباً، نسيت كلمة المرور لحسابي في متجر بن الزين. رقم هاتفي: " + forgotPhone.trim())}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-2 w-full h-11 rounded-md font-bold text-white bg-[#25D366] hover:bg-[#128C7E] transition-colors"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        تواصل عبر واتساب
+                      </a>
+                    </div>
+                  )}
+
+                  <p className="text-center text-sm text-muted-foreground">
+                    <button type="button" onClick={() => { setForgotMode(false); setForgotMessage(""); }} className="inline-flex items-center gap-1 text-primary font-bold hover:underline">
+                      <ArrowRight className="w-4 h-4" />
+                      العودة لتسجيل الدخول
+                    </button>
+                  </p>
+                </motion.form>
+              )}
+
+              {tab === "login" && !forgotMode && (
                 <motion.form
                   key="login"
                   initial={{ opacity: 0, x: 20 }}
@@ -184,6 +279,16 @@ export default function LoginPage() {
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
+                  </div>
+
+                  <div className="text-left -mt-2">
+                    <button
+                      type="button"
+                      onClick={() => { setForgotPhone(loginForm.phone); setForgotMode(true); setForgotMessage(""); }}
+                      className="text-xs font-bold text-primary hover:underline"
+                    >
+                      نسيت كلمة المرور؟
+                    </button>
                   </div>
 
                   <Button type="submit" className="w-full font-bold h-11 text-base" disabled={loading}>
