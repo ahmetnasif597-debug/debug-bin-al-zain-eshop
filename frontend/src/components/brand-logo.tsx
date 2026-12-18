@@ -22,14 +22,14 @@ export function BrandLogo({ className = "", invert = false }: BrandLogoProps) {
         style={{
           fontFamily: "'Cinzel', 'Times New Roman', serif",
           fontWeight: 700,
-          fontSize: "12.5cqw",
-          letterSpacing: "0.1em",
+          fontSize: "9cqw",
+          letterSpacing: "0.08em",
           lineHeight: 1,
           marginTop: "6cqw",
           whiteSpace: "nowrap",
         }}
       >
-        AL COFFEE
+        ALZAIN COFFEE
       </span>
     </div>
   );
