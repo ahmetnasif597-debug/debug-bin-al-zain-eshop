@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { UserCircle2, Settings, LogOut, Package, Download, Store } from "lucide-react";
+import { UserCircle2, Settings, LogOut, Package, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -36,13 +36,6 @@ export default function ProfilePage() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
-  const handleApkDownload = () => {
-    const a = document.createElement("a");
-    a.href = encodeURI("/متجر الزين.apk");
-    a.download = "متجر الزين.apk";
-    a.click();
-  };
 
   if (loadingCustomer && !authError) {
     return (
@@ -166,17 +159,6 @@ export default function ProfilePage() {
           >
             <Package className="w-4 h-4" />
             عرض سجل الطلبات
-          </button>
-        </div>
-
-        <div className="relative z-10 mt-3 md:hidden">
-          <button
-            onClick={handleApkDownload}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-bold text-sm"
-            style={{ backgroundColor: "#3b1f0e", color: "#e8d5b0" }}
-          >
-            <Download className="w-4 h-4" />
-            تحميل تطبيق متجر الزين
           </button>
         </div>
 
