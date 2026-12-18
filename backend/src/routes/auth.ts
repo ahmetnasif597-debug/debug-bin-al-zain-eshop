@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { signToken } from "../lib/jwt.js";
-import { hashResetToken } from "../lib/passwordReset.js";
+import { hashResetToken, ensurePasswordResetTable } from "../lib/passwordReset.js";
 
 const router = Router();
 const isProduction = process.env.NODE_ENV === "production";
@@ -145,6 +145,7 @@ router.post("/auth/reset-password", async (req: any, res: any) => {
     return res.status(400).json({ error: "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل" });
   }
   try {
+    await ensurePasswordResetTable();
     const tokenHash = hashResetToken(token);
     const [row] = await db
       .select()
