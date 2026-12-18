@@ -1,4 +1,5 @@
 import { Instagram, Facebook, Phone, MessageCircle, MapPin, ExternalLink } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 
 export function Footer() {
   return (
@@ -8,11 +9,7 @@ export function Footer() {
 
           {/* Brand */}
           <div className="flex flex-col items-start gap-4">
-            <img
-              src="/images/logo-transparent.png"
-              alt="بن الزين"
-              className="w-24 brightness-0 invert opacity-90"
-            />
+            <BrandLogo className="w-24" invert />
             <div className="space-y-1">
               <p className="text-secondary font-black text-base tracking-wide">AL ZAIN COFFEE</p>
               <p className="text-primary-foreground/70 text-sm font-medium">مذاق القهوة الأصلية</p>

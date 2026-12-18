@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/brand-logo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -72,7 +73,7 @@ export default function ResetPasswordPage() {
           transition={{ duration: 0.5 }}
           className="text-center mb-8"
         >
-          <img src="/images/logo-transparent.png" alt="بن الزين" className="w-28 mx-auto mb-4" />
+          <BrandLogo className="w-32 mx-auto mb-4" />
           <p className="text-muted-foreground font-medium text-sm">مذاق القهوة الأصلية</p>
         </motion.div>
 
