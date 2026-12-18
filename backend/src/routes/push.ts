@@ -54,6 +54,9 @@ router.post("/push/subscribe", async (req: any, res: any) => {
 // يحذف الاشتراك (عند إلغاء الإذن من المتصفح)
 // ————————————————————————————————————————————————————
 router.delete("/push/unsubscribe", async (req: any, res: any) => {
+  if (!req.user?.customerId && !req.user?.isAdmin) {
+    return res.status(401).json({ error: "غير مسجل الدخول" });
+  }
   const { endpoint } = req.body ?? {};
   if (!endpoint) return res.status(400).json({ error: "endpoint مطلوب" });
 

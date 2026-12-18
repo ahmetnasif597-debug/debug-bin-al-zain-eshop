@@ -8,6 +8,7 @@ import {
 } from "../schemas/index.js";
 import { sendPushToSubscriptions } from "../lib/webpush.js";
 import { logger } from "../lib/logger.js";
+import { requireAdmin } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -20,8 +21,7 @@ const STATUS_PUSH_TEXT: Record<string, string> = {
   cancelled: "تم إلغاء طلبك",
 };
 
-router.get("/admin/orders/new-since", async (req: any, res: any) => {
-  if (!req.user?.isAdmin) return res.status(401).json({ error: "Unauthorized" });
+router.get("/admin/orders/new-since", requireAdmin, async (req: any, res: any) => {
   try {
     const since = req.query.since ? new Date(req.query.since as string) : new Date(0);
     if (isNaN(since.getTime())) return res.status(400).json({ error: "Invalid since" });
@@ -31,7 +31,7 @@ router.get("/admin/orders/new-since", async (req: any, res: any) => {
   } catch (err) { req.log.error({ err }, "new-since failed"); return res.status(500).json({ error: "Internal server error" }); }
 });
 
-router.get("/orders", async (req: any, res: any) => {
+router.get("/orders", requireAdmin, async (req: any, res: any) => {
   try {
     const params = ListOrdersQueryParams.parse({ status: req.query.status });
     const orders = await db.select().from(ordersTable)
@@ -92,7 +92,7 @@ router.post("/orders", async (req: any, res: any) => {
   }
 });
 
-router.get("/orders/:id", async (req: any, res: any) => {
+router.get("/orders/:id", requireAdmin, async (req: any, res: any) => {
   try {
     const { id } = GetOrderParams.parse({ id: Number(req.params.id) });
     const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, id));
@@ -101,7 +101,7 @@ router.get("/orders/:id", async (req: any, res: any) => {
   } catch (err) { req.log.error({ err }, "Get order failed"); return res.status(500).json({ error: "Internal server error" }); }
 });
 
-router.patch("/orders/:id", async (req: any, res: any) => {
+router.patch("/orders/:id", requireAdmin, async (req: any, res: any) => {
   try {
     const { id } = UpdateOrderStatusParams.parse({ id: Number(req.params.id) });
     const body = UpdateOrderStatusBody.parse(req.body);
@@ -118,8 +118,7 @@ router.patch("/orders/:id", async (req: any, res: any) => {
   } catch (err) { req.log.error({ err }, "Update order failed"); return res.status(500).json({ error: "Internal server error" }); }
 });
 
-router.delete("/orders/:id", async (req: any, res: any) => {
-  if (!req.user?.isAdmin) return res.status(401).json({ error: "Unauthorized" });
+router.delete("/orders/:id", requireAdmin, async (req: any, res: any) => {
   try {
     const id = Number(req.params.id);
     if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid id" });
@@ -130,8 +129,7 @@ router.delete("/orders/:id", async (req: any, res: any) => {
   } catch (err) { req.log.error({ err }, "Delete order failed"); return res.status(500).json({ error: "Internal server error" }); }
 });
 
-router.delete("/orders", async (req: any, res: any) => {
-  if (!req.user?.isAdmin) return res.status(401).json({ error: "Unauthorized" });
+router.delete("/orders", requireAdmin, async (req: any, res: any) => {
   try {
     const beforeDateStr = req.query.before as string | undefined;
     if (!beforeDateStr) return res.status(400).json({ error: "Missing before" });

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db, bannersTable } from "../db";
 import { eq } from "drizzle-orm";
+import { requireAdmin } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -13,7 +14,7 @@ router.get("/banners", async (_req: any, res: any) => {
   }
 });
 
-router.post("/banners", async (req: any, res: any) => {
+router.post("/banners", requireAdmin, async (req: any, res: any) => {
   try {
     const [banner] = await db.insert(bannersTable).values(req.body).returning();
     res.json(banner);
@@ -22,7 +23,7 @@ router.post("/banners", async (req: any, res: any) => {
   }
 });
 
-router.put("/banners/:id", async (req: any, res: any) => {
+router.put("/banners/:id", requireAdmin, async (req: any, res: any) => {
   try {
     const [banner] = await db.update(bannersTable).set(req.body).where(eq(bannersTable.id, Number(req.params.id))).returning();
     res.json(banner);
@@ -31,7 +32,7 @@ router.put("/banners/:id", async (req: any, res: any) => {
   }
 });
 
-router.delete("/banners/:id", async (req: any, res: any) => {
+router.delete("/banners/:id", requireAdmin, async (req: any, res: any) => {
   try {
     await db.delete(bannersTable).where(eq(bannersTable.id, Number(req.params.id)));
     res.json({ success: true });

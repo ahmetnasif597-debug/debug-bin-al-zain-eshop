@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { NextFunction } from "express";
 import multer from "multer";
 import { uploadBufferToCloudinary, isCloudinaryConfigured } from "../lib/cloudinary";
+import { requireAdmin } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -18,6 +19,7 @@ const upload = multer({
 
 router.post(
   "/storage/uploads",
+  requireAdmin,
   upload.single("file"),
   async (req: any, res: any) => {
     if (!req.file) {
