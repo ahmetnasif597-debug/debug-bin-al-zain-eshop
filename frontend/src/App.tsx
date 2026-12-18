@@ -32,6 +32,7 @@ import AdminCustomers from "@/pages/admin/customers";
 import AdminNotifications from "@/pages/admin/notifications";
 import AdminSettings from "@/pages/admin/settings";
 import LoginPage from "@/pages/login";
+import ResetPasswordPage from "@/pages/reset-password";
 import ProfilePage from "@/pages/profile";
 import OrdersPage from "@/pages/orders";
 
@@ -155,6 +156,9 @@ function Router() {
       </Route>
       <Route path="/login">
         <LoginPage />
+      </Route>
+      <Route path="/reset-password">
+        <PublicLayout><ResetPasswordPage /></PublicLayout>
       </Route>
       <Route path="/profile">
         <PublicLayout><ProfilePage /></PublicLayout>
