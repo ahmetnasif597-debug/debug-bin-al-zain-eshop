@@ -8,7 +8,7 @@ import {
 } from "@/lib/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { safeImageSrc } from "@/lib/utils";
+import { safeImageSrc, compressImage } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -17,8 +17,9 @@ import { Label } from "@/components/ui/label";
 import { Plus, Edit2, Trash2, Loader2, Image as ImageIcon, Upload, X } from "lucide-react";
 
 async function uploadImageToStorage(file: File): Promise<string> {
+  const compressed = await compressImage(file);
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", compressed);
   const res = await fetch("/api/storage/uploads", {
     method: "POST",
     body: formData,
