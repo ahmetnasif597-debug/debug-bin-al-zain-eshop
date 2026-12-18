@@ -1,4 +1,5 @@
 import { Link, useLocation } from "wouter";
+import { safeImageSrc } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { useGetFeaturedProducts, useListCategories, useListBanners } from "@/lib/api-client";
 import { ProductCard } from "@/components/product-card";
@@ -86,7 +87,7 @@ export default function Home() {
                           <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-card shadow-[0_4px_20px_rgba(0,0,0,0.12)] relative">
                             <div className="absolute inset-0 bg-primary/20 group-hover:bg-transparent transition-colors z-10" />
                             <img
-                              src={category.imageUrl || `/images/category-${category.slug}.png`}
+                              src={safeImageSrc(category.imageUrl) || `/images/category-${category.slug}.webp`}
                               alt={category.nameAr}
                               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               onError={(e) => {

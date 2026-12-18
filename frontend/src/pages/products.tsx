@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { safeImageSrc } from "@/lib/utils";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { keepPreviousData } from "@tanstack/react-query";
@@ -86,7 +87,7 @@ export default function Products() {
               >
                 <div className="w-9 h-9 rounded-full overflow-hidden bg-muted flex-shrink-0 border border-black/5">
                   <img
-                    src={cat.imageUrl || `/images/category-${cat.slug}.png`}
+                    src={safeImageSrc(cat.imageUrl) || `/images/category-${cat.slug}.webp`}
                     alt={cat.nameAr}
                     className="w-full h-full object-cover"
                     onError={(e) => {

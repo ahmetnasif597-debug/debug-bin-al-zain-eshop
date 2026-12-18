@@ -14,12 +14,32 @@ export function safeImageSrc(value: string | null | undefined): string {
   try {
     const url = new URL(raw, window.location.origin)
     if (url.protocol === "http:" || url.protocol === "https:" || url.protocol === "blob:") {
-      return url.href
+      return optimizeCloudinaryUrl(url.href)
     }
   } catch {
     // رابط غير صالح: نرجّع نصاً فارغاً
   }
   return ""
+}
+
+// يحسّن روابط صور Cloudinary القديمة عند العرض: WebP تلقائي، جودة تلقائية، وحد أقصى 1600px.
+export function optimizeCloudinaryUrl(value: string, width = 1600): string {
+  if (!value) return value
+  try {
+    const url = new URL(value)
+    if (!/(^|\.)res\.cloudinary\.com$/i.test(url.hostname)) return value
+    const marker = "/image/upload/"
+    const idx = url.pathname.indexOf(marker)
+    if (idx === -1) return value
+    const rest = url.pathname.slice(idx + marker.length)
+    const firstSeg = rest.split("/")[0] || ""
+    // إذا كان الرابط يحتوي تحويلات مسبقةً فلا نكررها
+    if (firstSeg.includes(",") || /^[a-z]{1,2}_[^/]+$/i.test(firstSeg)) return value
+    url.pathname = url.pathname.slice(0, idx + marker.length) + `f_auto,q_auto:good,w_${width},h_${width},c_limit/` + rest
+    return url.href
+  } catch {
+    return value
+  }
 }
 
 // يضغط الصورة في المتصفح قبل الرفع: حد أقصى للأبعاد 1600px وتحويل إلى WebP بجودة 0.8.

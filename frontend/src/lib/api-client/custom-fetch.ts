@@ -1,6 +1,24 @@
+import { optimizeCloudinaryUrl } from "../utils";
+
 export type CustomFetchOptions = RequestInit & {
   responseType?: "json" | "text" | "blob" | "auto";
 };
+
+// يمر على كل قيم JSON ويحسّن روابط صور Cloudinary القديمة (ضغط تلقائي عند العرض).
+function optimizeImageUrls(value: unknown): unknown {
+  if (typeof value === "string") {
+    return value.includes("res.cloudinary.com") ? optimizeCloudinaryUrl(value) : value;
+  }
+  if (Array.isArray(value)) return value.map(optimizeImageUrls);
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = optimizeImageUrls(entry);
+    }
+    return out;
+  }
+  return value;
+}
 
 export type ErrorType<T = unknown> = ApiError<T>;
 
@@ -255,7 +273,7 @@ async function parseJsonBody(
   }
 
   try {
-    return JSON.parse(normalized);
+    return optimizeImageUrls(JSON.parse(normalized));
   } catch (cause) {
     throw new ResponseParseError(response, raw, cause, requestInfo);
   }
