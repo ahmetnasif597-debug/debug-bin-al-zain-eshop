@@ -26,7 +26,15 @@ export async function uploadBufferToCloudinary(
 
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { folder, resource_type: "image" },
+      {
+        folder,
+        resource_type: "image",
+        width: 1600,
+        height: 1600,
+        crop: "limit",
+        quality: "auto:good",
+        fetch_format: "auto",
+      },
       (error, result) => {
         if (error) return reject(error);
         if (!result) return reject(new Error("No result returned from Cloudinary"));
