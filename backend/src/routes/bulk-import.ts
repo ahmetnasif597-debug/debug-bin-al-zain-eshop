@@ -3,17 +3,10 @@ import { db, productsTable, categoriesTable } from "../db";
 import { eq } from "drizzle-orm";
 import multer from "multer";
 import { parseFile } from "../utils/excel-parser.js";
+import { requireAdmin } from "../middleware/auth.js";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
-
-function requireAdmin(req: any, res: any): boolean {
-  if (!req.user?.isAdmin) {
-    res.status(401).json({ error: "Unauthorized" });
-    return false;
-  }
-  return true;
-}
 
 interface BulkImportResult {
   successCount: number;
@@ -28,10 +21,9 @@ interface BulkImportResult {
  */
 router.post(
   "/admin/products/bulk-import",
+  requireAdmin,
   upload.single("file"),
   async (req: any, res: any) => {
-    if (!requireAdmin(req, res)) return;
-
     try {
       // Validate file exists
       if (!req.file) {

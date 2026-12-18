@@ -1,10 +1,12 @@
 import { Router } from "express";
-import { db, productsTable, categoriesTable, ordersTable, customersTable } from "../db";
+import { db, productsTable, categoriesTable, ordersTable, customersTable, passwordResetTokensTable } from "../db";
 import { eq, count } from "drizzle-orm";
 import { AdminLoginBody } from "../schemas";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { signToken } from "../lib/jwt.js";
+import { requireAdmin } from "../middleware/auth.js";
+import { generateResetToken } from "../lib/passwordReset.js";
 
 const router = Router();
 
@@ -24,12 +26,14 @@ async function verifyAdminPassword(password: string): Promise<boolean> {
   return !!ADMIN_PASSWORD_PLAIN && password === ADMIN_PASSWORD_PLAIN;
 }
 
+// حدّ محاولات تسجيل الدخول الخاطئة فقط (تسجيل الدخول الناجح لا يُحتسب)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  limit: 5,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "عدد محاولات تسجيل الدخول تجاوز الحد المسموح، الرجاء المحاولة بعد 15 دقيقة" },
+  message: { error: "عدد محاولات تسجيل الدخول الخاطئة تجاوز الحد المسموح، الرجاء المحاولة بعد 15 دقيقة" },
 });
 
 router.post("/admin/login", loginLimiter, async (req: any, res: any) => {
@@ -136,6 +140,29 @@ router.post("/admin/customers/:id/reset-password", async (req: any, res: any) =>
     return res.json({ ok: true, message: "Success! The password has been updated." });
   } catch (err) {
     req.log.error({ err }, "Failed to reset customer password");
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// إنشاء رابط إعادة تعيين كلمة المرور (مرة واحدة، صالح 30 دقيقة) — يُرسله المسؤول للزبون عبر واتساب
+router.post("/admin/customers/:id/reset-link", requireAdmin, async (req: any, res: any) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+  try {
+    const [customer] = await db.select().from(customersTable).where(eq(customersTable.id, id)).limit(1);
+    if (!customer) return res.status(404).json({ error: "Customer not found" });
+    if (!customer.isActive) return res.status(400).json({ error: "حساب هذا الزبون معطل" });
+
+    const { token, tokenHash, expiresAt } = generateResetToken();
+    // إبطال أي روابط سابقة للزبون ثم حفظ الهاش فقط
+    await db.delete(passwordResetTokensTable).where(eq(passwordResetTokensTable.customerId, id));
+    await db.insert(passwordResetTokensTable).values({ customerId: id, tokenHash, expiresAt });
+
+    const origin = (process.env.PUBLIC_APP_URL ?? `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+    const link = `${origin}/#/reset-password?token=${token}`;
+    return res.json({ link, expiresAt: expiresAt.toISOString() });
+  } catch (err) {
+    req.log.error({ err }, "Failed to create password reset link");
     return res.status(500).json({ error: "Internal server error" });
   }
 });
