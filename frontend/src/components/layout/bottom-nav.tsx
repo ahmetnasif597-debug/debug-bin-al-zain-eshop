@@ -8,7 +8,7 @@ export function BottomNav() {
 
   const tabs = [
     { label: "الرئيسية", href: "/", match: (path: string) => path === "/", icon: Home },
-    { label: "البحث", href: "/products", match: (path: string) => path.startsWith("/products"), icon: Search },
+    { label: "منتجاتنا", href: "/products", match: (path: string) => path.startsWith("/products"), icon: Search },
     { label: "طلباتي", href: customer ? "/orders" : "/login", match: (path: string) => path === (customer ? "/orders" : "/login"), icon: ReceiptText },
     { label: "حسابك", href: customer ? "/profile" : "/login", match: (path: string) => path === (customer ? "/profile" : "/login"), icon: User },
   ];
