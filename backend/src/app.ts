@@ -3,10 +3,14 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import rateLimit from "express-rate-limit";
 import router from "./routes/index.js";
 import { logger } from "./lib/logger.js";
 import { attachUser } from "./middleware/auth.js";
+import { assertAdminAuthConfigured } from "./lib/adminAuth.js";
+import { createSharedRateLimiter } from "./lib/rateLimitStore.js";
+
+// فشل سريع عند التشغيل: في الإنتاج يجب وجود ADMIN_PASSWORD_HASH صالح (bcrypt cost >= 12)
+assertAdminAuthConfigured();
 
 const app: any = express();
 const isProduction = process.env.NODE_ENV === "production";
@@ -51,24 +55,30 @@ app.use(
   }),
 );
 
-// حدّ عام للـ API، وحدّ أضيق على تسجيل الدخول والتسجيل
-const apiLimiter = rateLimit({
+// كل الحدود تستخدم مخزناً مشتركاً (Upstash Redis عند ضبط UPSTASH_REDIS_REST_URL/TOKEN)
+// حدّ عام للـ API، وحدّ أضيق على تسجيل الدخول والتسجيل، وحدّ خاص لإنشاء الطلبات
+const apiLimiter = createSharedRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 1000,
-  standardHeaders: true,
-  legacyHeaders: false,
+  prefix: "api",
   message: { error: "طلبات كثيرة، الرجاء المحاولة لاحقاً" },
 });
-const authLimiter = rateLimit({
+const authLimiter = createSharedRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
+  prefix: "auth",
   message: { error: "محاولات كثيرة، الرجاء المحاولة بعد 15 دقيقة" },
 });
+const ordersLimiter = createSharedRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  limit: 20,
+  prefix: "orders-create",
+  message: { error: "طلبات كثيرة، الرجاء المحاولة بعد قليل" },
+});
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// حدّ حجم الحمولة لمنع الطلبات الضخمة
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(cookieParser());
 
 // حماية CSRF: الكوكي sameSite=lax، وهنا نرفض أي طلب يغيّر البيانات من نطاق غير مسموح
@@ -94,6 +104,11 @@ app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
 app.use("/api/auth/forgot-password", authLimiter);
 app.use("/api/auth/reset-password", authLimiter);
+// حدّ خاص لإنشاء الطلبات (POST فقط) لمنع الإغراق
+app.use("/api/orders", (req: any, res: any, next: any) => {
+  if (req.method === "POST") return ordersLimiter(req, res, next);
+  return next();
+});
 app.use(attachUser);
 
 app.use("/api", router);
