@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Link } from "wouter";
 import { Product } from "@/lib/api-client";
 import { useCart, FlavorQty } from "@/context/cart-context";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ShoppingCart, Plus, Minus, ImageOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { flyToCart } from "@/lib/fly-to-cart";
 
 interface ProductCardProps {
   product: Product;
@@ -15,6 +16,7 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
   const { items, addItem, updateQuantity, removeItem } = useCart();
   const { toast } = useToast();
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const flavors: string[] = product.availableFlavors ?? [];
 
@@ -92,6 +94,8 @@ export function ProductCard({ product }: ProductCardProps) {
         description: `تمت إضافة ${product.nameAr} إلى سلة المشتريات`,
       });
     }
+
+    flyToCart(cardRef.current?.querySelector("img"), product.imageUrl);
   };
 
   const handleIncrement = () => {
@@ -111,7 +115,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <div className="bg-card rounded-xl overflow-hidden border border-border shadow-sm hover:shadow-md transition-shadow h-full flex flex-col relative">
+    <div ref={cardRef} className="bg-card rounded-xl overflow-hidden border border-border shadow-sm hover:shadow-md transition-shadow h-full flex flex-col relative">
       {!product.inStock && (
         <div className="absolute top-1.5 left-1.5 z-10">
           <Badge variant="destructive" className="text-[10px] px-1.5 py-0 font-bold">نفذت</Badge>
