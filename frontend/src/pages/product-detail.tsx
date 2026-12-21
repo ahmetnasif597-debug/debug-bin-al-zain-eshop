@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "wouter";
 import { useGetProduct } from "@/lib/api-client";
 import { useCart, FlavorQty } from "@/context/cart-context";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ShoppingCart, ArrowRight, Minus, Plus, Scale } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { flyToCart } from "@/lib/fly-to-cart";
 
 export default function ProductDetail() {
   const params = useParams();
@@ -17,6 +18,7 @@ export default function ProductDetail() {
   const { data: product, isLoading } = useGetProduct(id);
   const { addItem } = useCart();
   const { toast } = useToast();
+  const imageRef = useRef<HTMLImageElement>(null);
   
   const [quantity, setQuantity] = useState(1);
   const [selectedWeight, setSelectedWeight] = useState<number>(1000);
@@ -138,6 +140,8 @@ export default function ProductDetail() {
         description: `تمت إضافة ${quantity} × ${product.nameAr} إلى سلة المشتريات`,
       });
     }
+
+    flyToCart(imageRef.current, product.imageUrl);
   };
 
   return (
@@ -157,6 +161,7 @@ export default function ProductDetail() {
           )}
           {product.imageUrl ? (
             <img 
+              ref={imageRef}
               src={product.imageUrl} 
               alt={product.nameAr}
               className="w-full h-full object-cover"
