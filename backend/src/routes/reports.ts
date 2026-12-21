@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, ordersTable, dailySalesSummaryTable } from "../db";
 import { sql, desc } from "drizzle-orm";
 import type { ProductSalesBreakdown } from "../db/schema/dailySalesSummary";
+import { isCronAuthorized } from "../lib/cronAuth.js";
 
 const router = Router();
 
@@ -80,9 +81,10 @@ async function computeAndSaveSummaryForDate(targetDateKey: string) {
 
 // يستدعيه Vercel Cron تلقائيًا كل يوم منتصف الليل - محمي بمفتاح سري (CRON_SECRET)
 router.post("/cron/daily-rollup", async (req: any, res: any) => {
-  const authHeader = req.headers["authorization"];
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: "Unauthorized" });
+  // يفشل مغلقاً: بدون CRON_SECRET مضبوط يُرفض الطلب بدل السماح بتنفيذه
+  const auth = isCronAuthorized(req.headers["authorization"], process.env.CRON_SECRET);
+  if (!auth.ok) {
+    return res.status(auth.status ?? 401).json({ error: auth.error ?? "Unauthorized" });
   }
   try {
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
