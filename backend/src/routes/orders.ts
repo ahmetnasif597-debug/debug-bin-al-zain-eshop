@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { db } from "../db/index.js";
-import { ordersTable, pushSubscriptionsTable } from "../db/schema/index.js";
-import { eq, desc, gt, lt, isNull } from "drizzle-orm";
+import { ordersTable, pushSubscriptionsTable, productsTable } from "../db/schema/index.js";
+import { eq, desc, gt, lt, isNull, inArray } from "drizzle-orm";
+import { priceOrderItems, OrderValidationError } from "../lib/orderPricing.js";
 import {
-  CreateOrderBody, GetOrderParams, ListOrdersQueryParams,
+  GetOrderParams, ListOrdersQueryParams,
   UpdateOrderStatusBody, UpdateOrderStatusParams,
 } from "../schemas/index.js";
+import { CreateOrderBody } from "../lib/orderValidation.js";
 import { sendPushToSubscriptions } from "../lib/webpush.js";
 import { logger } from "../lib/logger.js";
 import { requireAdmin } from "../middleware/auth.js";
@@ -43,32 +45,41 @@ router.get("/orders", requireAdmin, async (req: any, res: any) => {
 
 router.post("/orders", async (req: any, res: any) => {
   try {
-    const rawBody = req.body ?? {};
-    const coercedBody = {
-      ...rawBody,
-      totalPrice: Number(rawBody.totalPrice),
-      items: Array.isArray(rawBody.items) ? rawBody.items.map((item: any) => ({
-        ...item, price: Number(item.price), quantity: Number(item.quantity),
-        selectedWeight: item.selectedWeight != null ? Number(item.selectedWeight) : item.selectedWeight,
-        lineTotal: item.lineTotal != null ? Number(item.lineTotal) : item.lineTotal,
-      })) : rawBody.items,
-    };
-    const hasInvalid = Number.isNaN(coercedBody.totalPrice) ||
-      (Array.isArray(coercedBody.items) && coercedBody.items.some((i: any) => Number.isNaN(i.price) || Number.isNaN(i.quantity)));
-    if (hasInvalid) return res.status(400).json({ error: "Invalid numeric value" });
+    // المخطط يتحقق من أطوال الحقول والكميات وعدد العناصر. الأسعار المرسلة من المتصفح تُتجاهل.
+    const body = CreateOrderBody.parse(req.body ?? {});
 
-    const body = CreateOrderBody.parse(coercedBody);
+    const productIds = Array.from(new Set(body.items.map((item: any) => item.productId)));
+    const products = await db
+      .select({
+        id: productsTable.id,
+        nameAr: productsTable.nameAr,
+        price: productsTable.price,
+        inStock: productsTable.inStock,
+        soldByWeight: productsTable.soldByWeight,
+        availableWeights: productsTable.availableWeights,
+        allowCustomWeight: productsTable.allowCustomWeight,
+        availableFlavors: productsTable.availableFlavors,
+      })
+      .from(productsTable)
+      .where(inArray(productsTable.id, productIds));
+
+    let priced;
+    try {
+      priced = priceOrderItems(body.items as any, products as any);
+    } catch (err) {
+      if (err instanceof OrderValidationError) {
+        req.log.warn({ code: err.code }, "Order rejected by server-side pricing");
+        return res.status(400).json({ error: err.message, code: err.code });
+      }
+      throw err;
+    }
 
     const [order] = await db.insert(ordersTable).values({
       customerId: req.user?.customerId ?? null,
       customerName: body.customerName ?? null,
       customerPhone: body.customerPhone ?? null,
-      items: body.items.map((item) => ({
-        productId: item.productId, nameAr: item.nameAr, price: item.price,
-        quantity: item.quantity, selectedWeight: item.selectedWeight ?? null,
-        lineTotal: item.lineTotal ?? item.price * item.quantity,
-      })),
-      totalPrice: String(body.totalPrice),
+      items: priced.items,
+      totalPrice: String(priced.totalPrice),
       status: "pending",
       notes: body.notes ?? null,
     }).returning();
@@ -78,7 +89,7 @@ router.post("/orders", async (req: any, res: any) => {
 
     db.select().from(pushSubscriptionsTable).where(isNull(pushSubscriptionsTable.customerId))
       .then((adminSubs) => sendPushToSubscriptions(adminSubs, {
-        title: "🛒 طلب جديد", body: `${body.customerName ?? "زبون"} — ${Number(body.totalPrice).toFixed(2)} ر.س`,
+        title: "🛒 طلب جديد", body: `${body.customerName ?? "زبون"} — ${priced.totalPrice.toFixed(2)} ر.س`,
         url: "/admin/orders", tag: `new-order-${order.id}`, type: "admin_order",
       })).catch((err: unknown) => logger.warn({ err }, "Push failed"));
 
