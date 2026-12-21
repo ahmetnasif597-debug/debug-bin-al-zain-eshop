@@ -56,7 +56,7 @@ export function Navbar() {
           {customer && <NotificationBell />}
 
           {/* Cart */}
-          <Link href="/cart" className="relative group p-2">
+          <Link href="/cart" className="relative group p-2 inline-block" data-cart-icon>
             <ShoppingCart className="w-6 h-6 text-primary group-hover:text-secondary transition-colors" />
             {totalItems > 0 && (
               <span className="absolute top-0 right-0 -mt-1 -mr-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">

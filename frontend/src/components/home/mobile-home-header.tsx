@@ -47,7 +47,7 @@ export function MobileHomeHeader() {
         </button>
 
         <div className="flex items-center gap-1">
-          <Link href="/cart" className="relative p-2" aria-label="السلة">
+          <Link href="/cart" className="relative p-2 inline-block" aria-label="السلة" data-cart-icon>
             <ShoppingCart className="w-6 h-6" style={{ color: "#e8d5b0" }} />
             {totalItems > 0 && (
               <span
