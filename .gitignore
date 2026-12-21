@@ -1,4 +1,4 @@
-# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for how to ignore files.
 
 # compiled output
 dist
@@ -52,6 +52,17 @@ Thumbs.db
 .env
 .env.local
 .env.production
+.env.*
+!.env.example
+
+# Database dumps / backups — never commit
+backups/
+*.dump
+*.dump.gz
+*.pgdump
+*.sql.gz
+*.bak
+*.backup
 
 # Vercel
 .vercel
