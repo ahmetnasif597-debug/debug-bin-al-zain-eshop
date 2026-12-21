@@ -1,4 +1,4 @@
-const FLY_DURATION_MS = 650;
+const FLY_DURATION_MS = 1100;
 
 function getVisibleCartTarget(): HTMLElement | null {
   const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-cart-icon]"));
@@ -70,5 +70,5 @@ export function flyToCart(source: Element | null | undefined, imageUrl?: string 
     bounceCart(target);
   };
   clone.addEventListener("animationend", finish, { once: true });
-  window.setTimeout(finish, FLY_DURATION_MS + 150);
+  window.setTimeout(finish, FLY_DURATION_MS + 250);
 }
