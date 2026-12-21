@@ -3,36 +3,26 @@ import { db, productsTable, categoriesTable, ordersTable, customersTable, passwo
 import { eq, count } from "drizzle-orm";
 import { AdminLoginBody } from "../schemas";
 import bcrypt from "bcryptjs";
-import rateLimit from "express-rate-limit";
 import { signToken } from "../lib/jwt.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { generateResetToken, ensurePasswordResetTable } from "../lib/passwordReset.js";
+import { verifyAdminPassword } from "../lib/adminAuth.js";
+import { createSharedRateLimiter } from "../lib/rateLimitStore.js";
 
 const router = Router();
 
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH ?? "";
-// كلمة مرور الإدارة تأتي من البيئة فقط — لا قيمة افتراضية في الكود
-// (إخفاق مغلق: إن لم تُضبط أي منهما، فالدخول مرفوض دائماً)
-const ADMIN_PASSWORD_PLAIN = process.env.ADMIN_PASSWORD ?? "";
 const isProduction = process.env.NODE_ENV === "production";
 
 // نفس تكلفة bcrypt المستخدمة في routes/auth.ts
 const BCRYPT_SALT_ROUNDS = 12;
 
-async function verifyAdminPassword(password: string): Promise<boolean> {
-  if (ADMIN_PASSWORD_HASH) {
-    return bcrypt.compare(password, ADMIN_PASSWORD_HASH);
-  }
-  return !!ADMIN_PASSWORD_PLAIN && password === ADMIN_PASSWORD_PLAIN;
-}
-
 // حدّ محاولات تسجيل الدخول الخاطئة فقط (تسجيل الدخول الناجح لا يُحتسب)
-const loginLimiter = rateLimit({
+// يخزن العدّاد في Upstash Redis عند ضبط UPSTASH_REDIS_REST_URL/TOKEN
+const loginLimiter = createSharedRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 5,
+  prefix: "admin-login",
   skipSuccessfulRequests: true,
-  standardHeaders: true,
-  legacyHeaders: false,
   message: { error: "عدد محاولات تسجيل الدخول الخاطئة تجاوز الحد المسموح، الرجاء المحاولة بعد 15 دقيقة" },
 });
 
