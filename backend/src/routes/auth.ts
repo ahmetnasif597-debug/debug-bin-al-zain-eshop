@@ -2,9 +2,9 @@ import { Router } from "express";
 import { db, customersTable, passwordResetTokensTable } from "../db";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
-import rateLimit from "express-rate-limit";
 import { signToken } from "../lib/jwt.js";
 import { hashResetToken, ensurePasswordResetTable } from "../lib/passwordReset.js";
+import { createSharedRateLimiter } from "../lib/rateLimitStore.js";
 
 const router = Router();
 const isProduction = process.env.NODE_ENV === "production";
@@ -23,12 +23,12 @@ function hashPassword(password: string): string {
 }
 
 // حدّ محاولات تسجيل الدخول الخاطئة فقط (8 محاولات فاشلة كل 15 دقيقة لكل IP)
-const loginLimiter = rateLimit({
+// يخزن العدّاد في Upstash Redis عند ضبط UPSTASH_REDIS_REST_URL/TOKEN
+const loginLimiter = createSharedRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 8,
+  prefix: "customer-login",
   skipSuccessfulRequests: true,
-  standardHeaders: true,
-  legacyHeaders: false,
   message: { error: "محاولات دخول خاطئة كثيرة، الرجاء المحاولة بعد 15 دقيقة" },
 });
 
