@@ -5,7 +5,7 @@ import { useGetAuthMe } from "@/lib/api-client";
 import { useCart } from "@/context/cart-context";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { LocationSheet } from "@/components/home/location-sheet";
-import { STORE_NAME, useSavedLocations } from "@/lib/saved-locations";
+import { useSavedLocations } from "@/lib/saved-locations";
 
 export function MobileHomeHeader() {
   const { totalItems } = useCart();
@@ -22,12 +22,11 @@ export function MobileHomeHeader() {
       }}
     >
       <div className="relative flex items-start justify-between gap-3">
-        <span
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-lg font-bold leading-tight"
-          style={{ color: "#f5e7cd" }}
-        >
-          {STORE_NAME}
-        </span>
+        <img
+          src="/images/logo-emblem.png"
+          alt="بن الزين"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-10 w-auto -translate-x-1/2 -translate-y-1/2 brightness-0 invert opacity-90"
+        />
 
         <button
           type="button"
