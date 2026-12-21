@@ -51,8 +51,9 @@ Copy `.env.example` to `.env` and fill in:
 
 ### 2. Generate admin password hash
 ```bash
-node -e "const b=require('bcryptjs'); b.hash('yourpassword',12).then(h=>console.log(h))"
+cd backend && pnpm admin:hash
 ```
+Type a strong password when asked (at least 12 characters with upper case, lower case, a digit and a symbol). The password is not echoed and not saved. Copy the printed `ADMIN_PASSWORD_HASH=...` line to your environment. There is no default password and plain-text `ADMIN_PASSWORD` is rejected in production.
 
 ### 3. Install and run
 ```bash
@@ -100,18 +101,27 @@ cd backend && DATABASE_URL=<your_url> npx drizzle-kit push --config drizzle.conf
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `DATABASE_URL` | ✅ | PostgreSQL connection string |
-| `ADMIN_PASSWORD_HASH` | ✅ | bcrypt hash of admin panel password |
+| `ADMIN_PASSWORD_HASH` | ✅ | bcrypt hash (cost >= 12) of admin panel password. In production the server refuses to start without a valid hash. Plain-text `ADMIN_PASSWORD` is not allowed in production. |
 | `SESSION_SECRET` | ✅ | random string for session encryption (required — server refuses to start without it) |
 | `CLOUDINARY_CLOUD_NAME` | ✅ (for uploads) | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | ✅ (for uploads) | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | ✅ (for uploads) | Cloudinary API secret |
-| `REDIS_URL` | ✅ (production) | Redis connection URL (e.g. Upstash) |
+| `UPSTASH_REDIS_REST_URL` | ✅ (production) | Upstash Redis REST URL — shared storage for rate limits across serverless instances |
+| `UPSTASH_REDIS_REST_TOKEN` | ✅ (production) | Upstash Redis REST token |
+| `REDIS_URL` | optional | Redis connection URL (e.g. Upstash) |
+| `CRON_SECRET` | ✅ (for cron) | Shared secret for `POST /api/cron/daily-rollup`. Sent as `Authorization: Bearer <secret>`. Without it the cron endpoint returns 503 (fail-closed). Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 
 ---
 
 ## Admin Panel
 
-Access at `/admin`. The password comes from the environment only — set `ADMIN_PASSWORD` or a bcrypt `ADMIN_PASSWORD_HASH`; there is no default in the code.
+Access at `/admin`. The password comes from the environment only — set `ADMIN_PASSWORD_HASH` (generated with `cd backend && pnpm admin:hash`); there is no default in the code. Plain-text `ADMIN_PASSWORD` is only accepted in development with a strong password and never in production.
+
+### Security notes
+- Never commit backups or database dumps (`backups/`, `*.dump`, `*.sql.gz` are ignored by Git).
+- Rate limits (login, register, forgot/reset password, admin login, `POST /api/orders`) use Upstash Redis when `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` are set; otherwise they fall back to local memory (not shared across serverless instances).
+- `POST /api/orders` ignores client-sent prices and recomputes every item and the total from database product prices (guest checkout is still allowed). Limits: 50 items max, 1–1000 per item, 5000 total quantity, weights 1–10000 g, body size 100 KB.
+- Push subscriptions: `DELETE /api/push/unsubscribe` (customer only) deletes only the caller's own subscription. Admins use `DELETE /api/admin/push/unsubscribe` with `{ endpoint, customerId? }`.
 
 Features: Dashboard stats, Products, Categories, Orders, Customers, Notifications, Store Settings.
 
