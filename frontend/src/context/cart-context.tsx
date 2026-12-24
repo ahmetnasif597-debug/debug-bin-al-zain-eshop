@@ -41,6 +41,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items]);
 
   const addItem = (product: Product, quantity: number, selectedWeight?: number, flavorBreakdown?: FlavorQty[]) => {
+    // اهتزاز خفيف على الهاتف عند إضافة منتج للسلة (يعمل على أندرويد وبعض المتصفحات)
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try { navigator.vibrate(60); } catch { /* المتصفح لا يدعم الاهتزاز */ }
+    }
     setItems((prev) => {
       const existingIndex = prev.findIndex(
         (i) => i.product.id === product.id && i.selectedWeight === selectedWeight
