@@ -83,16 +83,8 @@ export function ProductCard({ product }: ProductCardProps) {
         .filter(f => (flavorQtys[f] ?? 0) > 0)
         .map(f => ({ flavor: f, quantity: flavorQtys[f] }));
       addItem(product, totalFlavorQty, weightToAdd, breakdown);
-      toast({
-        title: "تمت الإضافة للسلة",
-        description: `تمت إضافة ${product.nameAr} إلى سلة المشتريات`,
-      });
     } else {
       addItem(product, 1, weightToAdd);
-      toast({
-        title: "تمت الإضافة للسلة",
-        description: `تمت إضافة ${product.nameAr} إلى سلة المشتريات`,
-      });
     }
 
     flyToCart(cardRef.current?.querySelector("img"), product.imageUrl);
