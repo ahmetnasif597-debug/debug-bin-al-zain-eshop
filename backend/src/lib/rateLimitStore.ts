@@ -116,6 +116,73 @@ export function createSharedRateLimitStore(options: SharedStoreOptions): RateLim
   return new MemoryRateLimitStore(options.windowMs);
 }
 
+/**
+ * Wraps a shared store (Upstash) so a Redis outage never takes the API down.
+ * If the primary store throws, requests fall back to the in-memory store and
+ * the primary store is skipped for a short cool-down to avoid slow requests.
+ */
+export class FallbackRateLimitStore implements RateLimitStore {
+  private memory: MemoryRateLimitStore;
+  private disabledUntil = 0;
+
+  constructor(
+    private primary: RateLimitStore,
+    private windowMs: number,
+    private onError?: (err: unknown) => void,
+    private retryAfterMs = 60_000,
+  ) {
+    this.memory = new MemoryRateLimitStore(windowMs);
+  }
+
+  private usePrimary(): boolean {
+    return Date.now() >= this.disabledUntil;
+  }
+
+  private disable(err: unknown): void {
+    this.disabledUntil = Date.now() + this.retryAfterMs;
+    try {
+      this.onError?.(err);
+    } catch {
+      // Logging must never break the request path.
+    }
+  }
+
+  async increment(key: string): Promise<RateLimitInfo> {
+    if (this.usePrimary()) {
+      try {
+        return await this.primary.increment(key);
+      } catch (err) {
+        this.disable(err);
+      }
+    }
+    return this.memory.increment(key);
+  }
+
+  async decrement(key: string): Promise<void> {
+    if (this.usePrimary()) {
+      try {
+        await this.primary.decrement(key);
+        return;
+      } catch (err) {
+        this.disable(err);
+      }
+    }
+    await this.memory.decrement(key);
+  }
+
+  async resetKey(key: string): Promise<void> {
+    if (this.usePrimary()) {
+      try {
+        await this.primary.resetKey(key);
+        return;
+      } catch (err) {
+        this.disable(err);
+      }
+    }
+    await this.memory.resetKey(key);
+  }
+}
+
 export interface SharedLimiterOptions {
   windowMs: number;
   limit: number;
@@ -130,7 +197,17 @@ export interface SharedLimiterOptions {
  * Keys are namespaced by prefix so separate limiters do not collide in Redis.
  */
 export function createSharedRateLimiter(options: SharedLimiterOptions): RequestHandler {
-  const store = createSharedRateLimitStore({ windowMs: options.windowMs, env: options.env });
+  const baseStore = createSharedRateLimitStore({ windowMs: options.windowMs, env: options.env });
+  // Upstash failures fall back to memory instead of returning 500 for every request.
+  const store =
+    baseStore instanceof UpstashRateLimitStore
+      ? new FallbackRateLimitStore(baseStore, options.windowMs, (err) => {
+          console.warn(
+            "[rate-limit] Upstash store failed; using local memory for a short cool-down:",
+            err instanceof Error ? err.message : String(err),
+          );
+        })
+      : baseStore;
 
   return rateLimit({
     windowMs: options.windowMs,
