@@ -129,16 +129,8 @@ export default function ProductDetail() {
         .filter(f => (flavorQtys[f] ?? 0) > 0)
         .map(f => ({ flavor: f, quantity: flavorQtys[f] }));
       addItem(product, totalFlavorQty, cartWeight, breakdown);
-      toast({
-        title: "تمت الإضافة للسلة",
-        description: `تمت إضافة ${totalFlavorQty} × ${product.nameAr} إلى سلة المشتريات`,
-      });
     } else {
       addItem(product, quantity, cartWeight);
-      toast({
-        title: "تمت الإضافة للسلة",
-        description: `تمت إضافة ${quantity} × ${product.nameAr} إلى سلة المشتريات`,
-      });
     }
 
     flyToCart(imageRef.current, product.imageUrl);
