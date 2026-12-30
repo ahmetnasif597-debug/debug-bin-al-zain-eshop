@@ -14,16 +14,20 @@ export const CreateOrderBody = z.object({
   items: z
     .array(
       z.object({
-        productId: z.number().int().positive(),
+        productId: z.coerce.number().int().positive(),
         nameAr: z.string().max(200).optional(),
-        price: z.number().finite().optional(),
-        quantity: z.number().int().positive().max(MAX_ORDER_ITEM_QUANTITY),
-        selectedWeight: z.number().finite().positive().max(10000).nullish(),
-        lineTotal: z.number().finite().optional(),
+        // السعر والكمية المالية تأتي من الخادم فقط، لذلك نقبل أي شكل من العميل ونتجاهله
+        price: z.unknown().optional(),
+        quantity: z.coerce.number().int().positive().max(MAX_ORDER_ITEM_QUANTITY),
+        selectedWeight: z.preprocess(
+          (v) => (v === undefined || v === null || v === "" || v === 0 ? null : typeof v === "string" ? Number(v) : v),
+          z.number().finite().positive().max(10000).nullable(),
+        ),
+        lineTotal: z.unknown().optional(),
       }),
     )
     .min(1)
     .max(MAX_ORDER_ITEMS),
-  totalPrice: z.number().finite().optional(),
+  totalPrice: z.unknown().optional(),
   notes: z.string().max(500).nullish(),
 });
